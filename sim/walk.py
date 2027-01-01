@@ -84,7 +84,9 @@ def run(name, n, seed, film, layout="level", predict=None, threshold=0.5, empty=
         pictures = (pictures + [now])[-16:]
         later = []
         if predict is not None and len(pictures) == 16:
-            if predict == "constant velocity":
+            if hasattr(predict, "maps"):
+                later = predict.maps(pictures, dwell)
+            elif predict == "constant velocity":
                 later = W.constant_velocity(now, pictures[-1 - W.BACK[0]])
             else:
                 q = predict.forward(W.inputs(pictures, dwell, False, False))

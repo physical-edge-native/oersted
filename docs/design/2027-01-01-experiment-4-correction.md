@@ -38,8 +38,13 @@ reported beside it. The threshold of the corrected model is the one whose standi
 | G1 | The corrected model beats constant velocity in the furniture room | contact lower, 95 % interval below 0, and standing at most 0.2 s more (upper end) |
 | G2 | It is no worse elsewhere | open room with the film's distances, and things from 0.5 m: contact at most 3 points more (upper end), standing at most 0.3 s more |
 | G3 | Its global model helps | with the global correction set to zero, or trained without one, contact or standing is worse, interval beyond 0 |
-| G4 | The fallback's global model helps | share of the time in which a board knows erg within 5 cm: at least 10 points higher with it than with each board's own readings, averaged over the boards, seven sensors |
+| G4 | The fallback's global model helps | share of the time in which a board knows erg within 5 cm: at least 10 points higher with it than without, where a board uses its own readings **and its neighbours'**, averaged over the boards, seven sensors |
 | G5 | Real movement | on the recording of 2027-01-12 the corrected model is no worse than constant velocity in the cells a real box newly reaches. Written out in detail before the recording is opened |
 
 **Decision on 2027-01-17:** the film uses the corrected model if G1 and G2 pass, and G5 if the recording exists by then; otherwise the classical fallback, called a Structure-Native Model only if G4 passes and dyne's plan for it has
 all four conditions.
+
+## 5. Changes to sections 1 to 4
+
+- 2027-01-01, before any counted run: G4 compares with boards that also use their neighbours' sums. A first trial (150 episodes, seed 72) against each board alone gave 96 against 19 %; that
+  opponent is too weak, because boards may talk to their neighbours. Each board alone is reported beside it.
