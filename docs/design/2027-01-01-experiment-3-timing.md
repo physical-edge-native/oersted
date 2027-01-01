@@ -246,7 +246,7 @@ Recommended order: try tilting on day 1; then the inertial sensor; the camera on
 ## 6. Results, closed loop (2027-01-01)
 
 Simulation only: two dimensions, erg a disc on a straight line that slows or stops but does not go around. 1000 episodes per case. "Contact": share of the pushes into erg's way.
-Open loop (T1 to T6) and the other places for the sensors (E5) are still being counted.
+The other places for the sensors (E5) are still being counted.
 
 ### Rules and speeds, things from 0.5 m at 0.3 to 1.0 m/s (seeds 81 to 84, 234 pushes), without and with a prediction
 
@@ -323,3 +323,42 @@ more distance and no prediction is needed. The prediction that achieves this is 
 **Why the trained model fails.** Half a second into a push (60 episodes, seed 71) it gives 0.004 to 0.013 to the cells the thing will newly reach, and 0.003 to 0.004 to the others. Constant velocity has 22 to 33 % of those
 cells right with the film's distances. Trained on the mean squared error, on data in which almost every cell stays as it is, it learned that nothing moves.
 
+## 7. Results, open loop (2027-01-01)
+
+Seeds 91 to 94 for the thresholds, 95 to 98 for the test: 1000 episodes, 459 in which the way is blocked, 526 in which it stays free, things from 0.5 m at 0.3 to 1.0 m/s. In 76 % of the blocks the first movement comes
+less than 1.38 s before.
+
+| method | horizon | period | missed blocks | 95 % interval | false alarms | missed, under 0.5 m/s | missed, from 0.7 m/s |
+|---|---:|---:|---:|---|---:|---:|---:|
+| last value | 1.0 s | 0.1 s | 90.2 % | 87.4 to 92.8 | 8.2 % | 91.4 % | 89.4 % |
+| last value | 2.0 s | 0.1 s | 82.6 % | 79.1 to 85.8 | 10.3 % | 85.2 % | 79.9 % |
+| last value | 2.0 s | 0.2 s | 83.0 % | 79.3 to 86.3 | 10.3 % | 85.2 % | 81.5 % |
+| constant velocity | 1.0 s | 0.1 s | 92.2 % | 89.8 to 94.6 | 7.2 % | 91.4 % | 91.0 % |
+| constant velocity | 2.0 s | 0.1 s | 86.1 % | 83.0 to 89.1 | 9.1 % | 82.0 % | 85.7 % |
+| constant velocity | 2.0 s | 0.2 s | 86.7 % | 83.7 to 89.8 | 11.2 % | 83.6 % | 86.8 % |
+| rule | 1.0 s | 0.1 s | 38.8 % | 34.2 to 43.1 | 94.7 % | 32.8 % | 44.4 % |
+| rule | 2.0 s | 0.1 s | 38.8 % | 34.2 to 43.1 | 95.6 % | 32.8 % | 44.4 % |
+| rule | 2.0 s | 0.2 s | 36.6 % | 32.0 to 40.7 | 96.8 % | 32.0 % | 42.3 % |
+| model | 1.0 s | 0.1 s | 93.2 % | 90.8 to 95.4 | 16.9 % | 93.0 % | 93.1 % |
+| model | 2.0 s | 0.1 s | 88.7 % | 85.6 to 91.5 | 18.1 % | 91.4 % | 86.8 % |
+| model | 2.0 s | 0.2 s | 89.3 % | 86.5 to 92.2 | 18.6 % | 91.4 % | 87.3 % |
+| model with approach | 1.0 s | 0.1 s | 92.8 % | 90.4 to 95.0 | 15.8 % | 92.2 % | 92.6 % |
+| model with approach | 2.0 s | 0.1 s | 88.9 % | 86.1 to 91.7 | 17.1 % | 89.8 % | 87.3 % |
+| model with approach | 2.0 s | 0.2 s | 89.1 % | 86.3 to 91.9 | 17.9 % | 90.6 % | 87.3 % |
+| small model | 1.0 s | 0.1 s | 97.4 % | 95.9 to 98.7 | 12.0 % | 96.9 % | 97.9 % |
+| small model | 2.0 s | 0.1 s | 97.4 % | 95.9 to 98.7 | 12.0 % | 96.9 % | 97.9 % |
+| small model | 2.0 s | 0.2 s | 96.7 % | 95.0 to 98.3 | 13.7 % | 95.3 % | 97.4 % |
+
+| | Hypothesis | Result |
+|---|---|---|
+| T1 | 0.1 s is enough | **passes**: 0.2 points more missed than at 0.05 s (0.0 to +0.7) |
+| T2 | 0.2 s is bearable | **passes**: +0.7 points (-0.4 to +1.7) |
+| T3 | the model warns earlier than constant velocity | **fails**: 2.6 points *more* missed (-0.9 to +5.9) |
+| T4 | the person's approach as an input helps | **fails**: +0.2 points (-1.7 to +2.2) |
+| T5 | no method foresees the movement: alarms before it equally frequent in both halves, within 3 points | model 2.4 and 3.3 %, last value 2.4 and 0.8 %: within. Constant velocity 13.3 and 7.5 %, the rule 80.0 and 83.4 %: **outside**. Checked as the condition asks: with the same seed, legs, box and chair are identical to the last digit until the first movement, whether the person then pushes or not (12,000 episodes). So nothing leaks, and the 5.8 points (2.5 standard errors, six methods looked at) are chance |
+| T6 | the rule is needed for fast pushes | **passes**: from 0.7 m/s every method without the rule misses 80 to 98 % |
+| T7 | with the rule at most 5 % contacts and at least 70 % reach the mark | contacts: **fails** for things from 0.5 m (25.2 % at 0.15 m/s, 10.7 % at 0.10 m/s); at the film's distances and 0.10 m/s 2.9 to 5.1 %. Reaching the mark was not measured: erg does not go around in this simulation |
+
+The small model for the boards misses 97.4 %, 8.7 points more than the large one (+5.7 to +11.8). It is not usable as trained.
+
+**How often to predict hardly matters here; what is predicted does.** Period 0.1 or 0.2 s makes no measurable difference. The trained models miss as much as simply looking at where things are now, or more.
