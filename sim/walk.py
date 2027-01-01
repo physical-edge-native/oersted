@@ -62,7 +62,7 @@ SEVENTH = (0.35, 1.35, 0)
 
 
 def run(name, n, seed, film, layout="level", predict=None, threshold=0.5, empty=False, perfect=False, off=0.0, wider=0.0, idle=0.0, furniture=False, finder=None, body=None,
-        seventh_at=None, watch=None, radio=None):
+        seventh_at=None, watch=None, radio=None, eyes=None):
     """predict: None, "constant velocity", or a model (chain.SnModel). erg then also stops when something is predicted, above the threshold, to
     be within 10 cm of it at the time it would be there. empty: nothing in the room. perfect: the true state in place of the sensors.
     wider: m, added to the 10 cm beside erg and to the view ahead. idle: waits of 1 s at random, this many per second of walking. Both are controls
@@ -70,14 +70,15 @@ def run(name, n, seed, film, layout="level", predict=None, threshold=0.5, empty=
     finder(start, seed): what the devices find out about erg's place (correct.Finder); without it they know it. body(start, seed): erg's walking body
     (body.Bodies); without it erg is a point that follows its command exactly. seventh_at: another place for the seventh sensor.
     watch: called after every step with what there is to see (film.py).
-    radio(n, place, seed): radio.Radio with the share of lost messages; needs a finder and the prediction "at most 1.2 m"."""
+    radio(n, place, seed): radio.Radio with the share of lost messages; needs a finder and the prediction "at most 1.2 m".
+    eyes: world.Eyes: what does not come back to the sensors, and their errors."""
     speed, stops, rule, keep = {**POLICIES, **LATER}[name]
     raised, seventh = LAYOUTS[layout]
     w.SENSORS = SIX + [seventh_at or SEVENTH] * (seventh or seventh_at is not None)
     wd, seen, views = P.Person(n, seed, around=True, film=film, empty=empty, furniture=furniture), W.Seen(n), []
     angle = 2 * np.pi * torch.rand(n, generator=torch.Generator().manual_seed(seed))
     error = off * torch.stack([angle.cos(), angle.sin()], -1)
-    wd.raised = raised
+    wd.raised, wd.eyes = raised, eyes
     x, v = torch.full((n,), 3.6), torch.zeros(n)
     hit, stood, slow = torch.zeros(n, dtype=torch.bool), torch.zeros(n), torch.zeros(n)
     hit_speed = torch.zeros(n)

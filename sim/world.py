@@ -43,6 +43,25 @@ def to_cells(patches):
     return patches.reshape(*s, PY, PX, 3, 3).transpose(-3, -2).reshape(*s, NY * NX)
 
 
+class Eyes:
+    """What does not come back, and errors. far_dark, far: m, up to which 90 % of the readings of a person's legs, and of everything else, come back;
+    beyond, quickly fewer (assumed shape). error: the largest lasting error of a zone, as a share of the distance; noise: from frame to frame.
+    trusting: a zone from which nothing came back counts as free as far as a sensor can see. Otherwise it says nothing."""
+    dark = 2                    # the first round things of a scene that are dark: the person's two legs
+
+    def __init__(self, far_dark, far=3.5, error=0.05, noise=0.01, trusting=False):
+        self.far_dark, self.far, self.error, self.noise, self.trusting, self.lasting = far_dark, far, error, noise, trusting, None
+
+    def see(self, r, nothing, person, g):
+        if self.lasting is None:
+            self.lasting = 1 + self.error * (2 * torch.rand(r.shape, generator=g) - 1)
+        back = torch.exp(-0.105 * (r / torch.where(person, self.far_dark, self.far)) ** 8)
+        gone = torch.rand(r.shape, generator=g) > back
+        r = r * self.lasting * (1 + self.noise * torch.randn(r.shape, generator=g))
+        # 0.02 m and nothing: neither free nor occupied cells
+        return torch.where(gone, RANGE if self.trusting else 0.02, r), nothing | gone
+
+
 class World:
     def __init__(self, n, seed):
         g = self.g = torch.Generator().manual_seed(seed)
@@ -111,6 +130,8 @@ class World:
         """What sensors that stand higher see above the low things, as _ranges; None without such sensors (see person.py)."""
         return None
 
+    eyes = None                 # a Eyes, or None: everything up to RANGE comes back, with NOISE
+
     def _ranges(self):
         """What the sensors see: (n, sensors, zones), RANGE where nothing is hit; the shortest of SUB rays per zone."""
         pos = torch.tensor([s[:2] for s in SENSORS])
@@ -128,7 +149,7 @@ class World:
         h2 = (m ** 2).sum(-1)[..., None] - along ** 2
         hit = along - (radii[:, None] ** 2 - h2).clamp(min=0).sqrt()
         hit = torch.where((h2 < radii[:, None] ** 2) & (hit > 0), hit, torch.tensor(RANGE))
-        best = torch.minimum(best, hit.min(2).values)
+        best, first = torch.minimum(best, hit.min(2).values), hit.min(2).indices
         rel = self.box_at(self.t)[:, None, None] - pos[:, None]
         half = torch.tensor(BOX)
         dd = torch.where(d.abs() < 1e-9, torch.tensor(1e-9), d)
@@ -143,7 +164,11 @@ class World:
         z = best.reshape(self.n, -1, ZONES, SUB)
         r, j = z.min(-1)
         nothing = wall.reshape(z.shape).gather(-1, j[..., None])[..., 0] | (r >= RANGE)
-        r = r + NOISE * torch.randn(r.shape, generator=self.g)
+        if self.eyes:
+            person = ((first < self.eyes.dark) & (hit.min(2).values <= best)).reshape(z.shape).gather(-1, j[..., None])[..., 0] & ~nothing
+            r, nothing = self.eyes.see(r, nothing, person, self.g)
+        else:
+            r = r + NOISE * torch.randn(r.shape, generator=self.g)
         zoff = ((torch.arange(ZONES) + 0.5) / ZONES - 0.5) * FOV
         return pos, yaw[:, None] + zoff, r.clamp(0.02, RANGE), nothing
 
