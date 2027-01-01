@@ -19,7 +19,7 @@ CELLS = 42 * 27
 def library():
     target = Path(os.environ.get("CARGO_TARGET_DIR", Path(__file__).parent / "boards" / "target"))
     c = C.CDLL(str(target / "release" / NAME))
-    c.boards_new.argtypes, c.boards_new.restype = [C.c_size_t, C.c_int32, C.c_size_t, C.c_uint32, C.c_uint32, C.c_uint32], C.c_void_p
+    c.boards_new.argtypes, c.boards_new.restype = [C.c_size_t, C.c_int32, C.c_size_t, C.c_uint32, C.c_uint32, C.c_uint32, C.c_bool], C.c_void_p
     c.boards_step.argtypes = [C.c_void_p, C.c_void_p, C.c_void_p]
     c.boards_step.restype = None
     c.boards_count.argtypes = [C.c_void_p, C.c_void_p]
@@ -29,19 +29,20 @@ def library():
 
 class OnBoards:
     """What walk.run takes as a prediction. The boards step every 0.1 s with the newest picture of the sensors' 0.065 s; between steps the last
-    prediction stands. rows: the limit of the search per board and step (0xffffffff: none)."""
+    prediction stands. rows: the limit of the search per board and step (0xffffffff: none). whole: one board for the whole room."""
 
-    def __init__(self, rows=700):
+    def __init__(self, rows=700, whole=False, every=0.1):
+        self.whole, self.every = whole, every
         self.rows, self.c, self.h, self.t, self.next = rows, library(), None, 0.0, 0.0
 
     def maps(self, pictures, dwell):
         if self.h is None:
-            self.h = self.c.boards_new(len(pictures[-1]), 100, 5, 10, 3, self.rows)
+            self.h = self.c.boards_new(len(pictures[-1]), round(1000 * self.every), round(0.5 / self.every), 10, 3, self.rows, self.whole)
             self.out = np.zeros((len(pictures[-1]), 4, CELLS), np.uint8)
         if self.t >= self.next - 1e-9:
             cells = np.ascontiguousarray((pictures[-1] * 255).round().numpy().astype(np.uint8))
             self.c.boards_step(self.h, cells.ctypes.data, self.out.ctypes.data)
-            self.next += 0.1
+            self.next += self.every
         self.t += P.DT
         ahead = torch.tensor(self.out, dtype=torch.float32) / 255
         return [ahead[:, h] for h in range(4)]

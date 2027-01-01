@@ -149,6 +149,28 @@ In the open room the upper end is 4.0 points, 3 were allowed. So the search stay
 
 So the short search of dyne#656 may be used if it finds the same shifts and no shift gets older than 0.33 s. Not tested: older ones, patches left out of the search, and the comparison picture exactly 0.5 s old. Whether a board is fast enough is not shown by this.
 
+**G9 fails.** The boards' own solver (f0dcfc3), seeds 181 to 184, 1000 episodes and 250 pushes per room, 0.10 m/s, without the rule:
+
+| room | no prediction | full, every picture | boards, 700 rows | boards, 300 rows | 700 against full, points | 300 against full, points |
+|---|---:|---:|---:|---:|---|---|
+| furniture | 12.8 % | 5.6 % | 7.6 % | 7.2 % | +2.0 (-0.4 to +4.4) | +1.6 (0.0 to +3.6) |
+| open, the film's distances | 18.0 % | 7.2 % | 10.8 % | 11.2 % | **+3.6 (+1.6 to +6.0)** | **+4.0 (+2.0 to +6.4)** |
+
+Standing is the same. Against no prediction the boards still help: -5.2 (-8.4 to -2.8) and -7.2 points (-10.8 to -4.0).
+
+*Why*, looked for afterwards on the same episodes of the open room, so this explains and does not count as a test:
+
+| | contacts in 250 pushes | against full, points |
+|---|---:|---|
+| full, every picture | 18 | - |
+| full, only every 0.1 s | 19 | +0.4 (-0.8 to +1.6) |
+| the boards' solver, **one board for the whole room**, no limit | 20 | +0.8 (0.0 to +2.0) |
+| the same, **six boards**, no limit | 28 | +4.0 (+2.0 to +6.4) |
+| six boards, 700 rows | 27 | +3.6 (+1.6 to +6.0) |
+
+So it is the borders, not the rate and not the limit. A thing that will cross a border is at times expected by neither board (see section 5, G9). The film's line is near such borders. In the next version of the solver a board predicts its own patches wherever they
+land; it is tested with the same condition on new seeds, as **G10**.
+
 **dyne's plan for the fallback** (dyne branch `603-sums-in-a-graph`, e437d16, not merged; `sim/graph.py`, `sim/devices-fallback.yaml`). Only boards whose areas touch have a link, corners included, and each has one with the PC, which holds the global model and
 no part. The areas are 5, 4 and 5 patches wide and 5 and 4 deep; dyne chose areas of other shapes when left free, and then boards at opposite ends had to talk.
 

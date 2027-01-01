@@ -79,7 +79,7 @@ def run(a):
     for name in a.also:
         if name.startswith("on the boards"):                  # "on the boards, 700 rows"
             import boards
-            make[name] = lambda rows=int(name.split()[3]): boards.OnBoards(rows)
+            make[name] = lambda rows=int(name.split()[3]), whole=name.endswith("one board"): boards.OnBoards(rows, whole)
         how[name] = dict(predict=None if name in make else name, threshold=0.3)
     for t in a.thresholds:
         how[f"corrected at {t:g}"] = dict(predict=Corrected(a.model), threshold=t)
