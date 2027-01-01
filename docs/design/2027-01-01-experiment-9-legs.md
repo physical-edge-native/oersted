@@ -1,6 +1,6 @@
 # Experiment 9: erg as the distance sensors see it
 
-Date: 2027-01-01. Status: sections 1 to 3 were written before the counted runs; section 4 is filled in after them. Written by an AI assistant (Claude Code). Simulated.
+Date: 2027-01-01. Status: counted; sections 1 to 3 were written before the runs. Written by an AI assistant (Claude Code). Simulated.
 
 ## 1. The question
 
@@ -56,4 +56,21 @@ With a wrong assumption (0.8), and with the waiting rule, the figures are report
 
 ## 4. Results
 
-To be filled in.
+Furniture room, without the waiting rule unless said otherwise. erg's place known within 5 and 8 cm, in the closed loop:
+
+| case | episodes | within 5 cm | within 8 cm | contact | standing against the disc |
+|---|---:|---:|---:|---:|---|
+| a disc, method of experiment 5 | 500 | 96.8 % | - | 1 of 113 | - |
+| **real shape, seen from 10 % of a zone's rays** | 500 | 96.0 % | 99.6 % | 1 of 113 | 0.00 s (-0.03 to +0.03) |
+| from 3 % | 200 | 96.8 % | 99.6 % | 0 of 58 | +0.01 s |
+| from 25 % | 200 | **85.7 %** | 99.6 % | 0 of 58 | +0.09 s (+0.04 to +0.14) |
+| 10 %, erg wrongly thought to walk at 0.8 of its command | 200 | **58.5 %** | 98.6 % | 0 of 58 | -0.09 s |
+| 10 %, with the waiting rule | 500 | 93.2 % | 99.3 % | 0 of 113 | -0.09 s (-0.21 to +0.01) |
+
+- **L1 fails at 25 %** (85.7 % where 90 % were asked for) and passes at 3 and 10 %. Within 8 cm it passes for all three.
+- **L2 passes**: with the global model 98.4 %, with the own and the neighbours' statements 82.6 %, alone 51.9 %: **+15.8 points** (+14.1 to +17.6), 200 episodes, all told erg's speed. So the global model helps with erg's real shape too, less than with the
+  disc (+50), because knowing the speed already does much. One computer with all readings could do the same sum.
+- **L3 passes**: no stop in 100 episodes in the empty room. No fall anywhere.
+- **L4 passes**, 0.0 points (0.0 to 0.0), but says little: the walking body has one contact in 113 pushes, too few to show a difference.
+
+**What follows.** The method may be used. Two things have to be measured on the real erg: how well the sensors see its legs (one printed leg in front of a sensor is enough for a first answer), and how fast it walks for a given command.
