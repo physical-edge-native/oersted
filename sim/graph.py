@@ -1,6 +1,6 @@
 """The fallback of experiment 4 for `dyne partition --from-graph`: constant velocity per patch and the global model that finds erg.
 
-    python sim/graph.py OUT.dcg [--reach 4]
+    python sim/graph.py OUT.dcg [--reach 4]      10 steps per second
 
 A unit is a patch of 3 x 3 cells. In a step it needs, from every patch at most `reach` patches away along x and y, the 9 cells (one byte each) and the
 shift found there (two bytes): 11 bytes. The cells of 0.52 s ago it has kept. With nothing moved farther than 1.2 m, 4 patches are enough; as first
@@ -37,7 +37,7 @@ def sees(sensor, x, y):
 
 def graph(reach):
     place = lambda i: (i % NX, i // NX)
-    units = [dict(id=i, field=0, compute=OPS, memory=9 * 8 + 4, rate_hz="200/13", pin=None, pos=[round(0.15 + 0.3 * x, 2), round(0.15 + 0.3 * y, 2), 0.1],
+    units = [dict(id=i, field=0, compute=OPS, memory=9 * 8 + 4, rate_hz="10/1", pin=None, pos=[round(0.15 + 0.3 * x, 2), round(0.15 + 0.3 * y, 2), 0.1],
                   group=area(x, y), sensor=None, zone=None) for i in range(NX * NY) for x, y in [place(i)]]
     near = lambda i, j: i != j and max(abs(p - q) for p, q in zip(place(i), place(j))) <= reach
     couplings = [dict(src=j, dst=i, strength="1/1", timescale_s="inf", kind="info", bytes=11) for j in range(NX * NY) for i in range(NX * NY) if near(i, j)]

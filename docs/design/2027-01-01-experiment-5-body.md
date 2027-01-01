@@ -1,6 +1,6 @@
 # Experiment 5: erg's walking body in the chain
 
-Date: 2027-01-01. Status: written before the counted runs (section 3 is filled in after them). Written by an AI assistant (Claude Code).
+Date: 2027-01-01. Status: counted; sections 1 and 2 were written before the runs. Written by an AI assistant (Claude Code).
 
 Until now erg was a point in the simulation: it followed its command exactly and the devices knew where it was. Here erg's own base controller walks in MuJoCo (physical-edge-native/erg at 3d7c867), and the devices have to find it.
 This is version B of the demo (`2027-01-01-demo.md`) without real sensors.
@@ -50,4 +50,26 @@ The body walks about 12 % slower than commanded (0.94 m against 1.07 m in the em
 
 ## 3. Results
 
-To be filled in.
+Simulated, seeds 121 to 124, 1000 episodes and 247 pushes into erg's way per room.
+
+| | furniture room: contact / standing / way | open room: contact / standing / way | place known within 5 cm, furniture / open |
+|---|---:|---:|---:|
+| a point, place known | 0.4 % / 3.22 s / 0.72 m | 0.0 % / 1.40 s / 0.92 m | - |
+| a point, found | 0.4 % / 3.19 s / 0.73 m | 0.0 % / 1.38 s / 0.92 m | 97.6 / 98.1 % |
+| **a walking body, found** | 0.0 % / 2.92 s / 0.68 m | 0.0 % / 1.17 s / 0.84 m | 96.1 / 96.6 % |
+
+- **B1 passes**: no fall in 2000 episodes.
+- **B2 passes**: 96.1 and 96.6 %, at least 95.6 % on every seed. In 4.4 and 2.6 % of the episodes it was under 80 %.
+- **B3 passes**: at most 5 cm off its line in 96.9 and 98.8 % of the episodes, never more than 6.2 cm.
+- **B4 passes**: -0.4 points (-1.2 to 0.0) and 0.0 points. None of 247 pushes per room does not mean never: up to about 1.2 % would still be likely to show none (95 %).
+- **B5**: see below.
+
+The body stands less than the point (0.24 to 0.30 s), probably because it walks slower and comes later to where things happen. In this scene the contacts are so few, with the rule, that it cannot tell good predictions from bad ones; experiments 3 and 4 do that without the rule.
+What this shows is that erg's real walking and being found by the sensors do not break the chain.
+
+## 4. How often the boards compute
+
+The demo does not wait for late messages, so its plan is made with `dyne partition --mode realtime`. At 15.4 steps/s a board could not take over a second area when a board is lost (0.093 s per step by the estimated count of operations, against 0.065 s; found by the
+session that works on dyne). **The boards therefore compute 10 steps per second.** Then dyne has a plan for each of the 8 possible losses. Predicting every 0.1 s is enough (T1), and erg is found as well as before (98.5 and 98.6 %, 200 episodes each, seed 76). Not done yet:
+the whole closed loop at 10 steps/s, and the time of a step on a real board. Traffic, computed: 50.4 kB/s divided, 8.6 kB/s gathered on one device.
+
