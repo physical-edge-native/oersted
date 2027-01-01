@@ -75,8 +75,12 @@ def data(a):
 
 def run(a):
     how = {"no prediction": {}, "constant velocity": dict(predict="constant velocity", threshold=0.3)}
+    make = {"old shifts": Old}
     for name in a.also:
-        how[name] = dict(predict=Old() if name == "old shifts" else name, threshold=0.3)
+        if name.startswith("on the boards"):                  # "on the boards, 700 rows"
+            import boards
+            make[name] = lambda rows=int(name.split()[3]): boards.OnBoards(rows)
+        how[name] = dict(predict=None if name in make else name, threshold=0.3)
     for t in a.thresholds:
         how[f"corrected at {t:g}"] = dict(predict=Corrected(a.model), threshold=t)
         if a.alone:
@@ -86,10 +90,12 @@ def run(a):
     out = {}
     for policy in ["the same at 0.10 m/s"] + ["rule, at 0.10 m/s"] * a.rule:
         for name, kw in how.items():
-            if name == "old shifts":
-                kw["predict"] = Old()                         # every run begins without a past
+            if name in make:
+                kw["predict"] = make[name]()                  # every run begins without a past
             r, wd = walk.run(policy, a.n, a.seed, a.film or a.furniture, furniture=a.furniture, **kw)
             out.update({f"{policy} / {name}:{k}": v.numpy() for k, v in r.items()})
+            if hasattr(kw.get("predict"), "counted"):
+                print("   board steps, with patches left over, with shifts too old, such patches:", kw["predict"].counted())
             into = wd.moves & (wd.along == 0)
             print(f"{policy} / {name}: contact {100 * r['hit'][into].float().mean():.1f} % of {int(into.sum())}, stood {r['stood'][~into].mean():.2f} s, way {r['walked'][~into].mean():.2f} m", flush=True)
     out.update(moves=wd.moves.numpy(), along=wd.along.numpy(), passes=wd.passes.numpy(), push=wd.push.numpy())

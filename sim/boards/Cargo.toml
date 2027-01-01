@@ -1,0 +1,15 @@
+# The solver that runs on the boards (dyne, crates/motion-actor), six of them per episode, for the simulation: the same code, called from Python.
+[package]
+name = "oersted-boards"
+version = "0.0.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+motion-actor = { git = "https://github.com/physical-edge-native/dyne", rev = "f0dcfc3d95bf418205cfaac1ed777c8456350136" }
+
+[workspace]

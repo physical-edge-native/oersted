@@ -62,6 +62,10 @@ all four conditions.
   step on the slowest board; the 0.093 s in experiment 5 came from a count of operations and is wrong. What fits: search only patches that hold something, within a fixed time per step, so that some shifts are old. Tested as a worst case: every shift
   0.13 to 0.33 s old, occupancy in one byte. Passes if, against fresh shifts (1.2 m), contact is at most 3 points more (upper end) and standing at most 0.3 s more, furniture room and open room, 0.10 m/s, without the rule, seeds 151 to 154, 1000
   episodes per room.
+- 2027-01-01, before its runs: **G9**, the boards' own solver (dyne `crates/motion-actor` at f0dcfc3, branch `656-motion-module`, not merged), called as it is from the simulation (`sim/boards`, `sim/boards.py`): six boards per episode, 10 steps per second,
+  pictures 5 steps apart, cells and shifts of a neighbour one step old, no shift older than 3 steps used, a search of at most 700 or 300 rows per board and step. The sensors keep their 15.4 pictures per second. Passes if, against constant velocity
+  at most 1.2 m computed in full for every picture, contact is at most 3 points more (upper end) and standing at most 0.3 s more, furniture room and open room, 0.10 m/s, without the rule, seeds 181 to 184, 1000 episodes per room; each limit on its own.
+  Tried before: 12 episodes.
 
 ## 6. Results
 
