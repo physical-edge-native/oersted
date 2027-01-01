@@ -150,4 +150,4 @@ At 15.4 steps/s, without the sensors' evidence. To and from the global model: 1.
 | gathered on one device | 13.2 kB/s |
 
 **So dividing costs about six times the traffic of sending all evidence to one computer.** The boards exchange whole maps of their neighbourhood at every step; sending only cells that changed has not been tried. The film and the talk must not say that dividing saves traffic here.
-"Neighbours only" is said of the parts of the model. The seventh sensor's board has no part and sends what it sees to all six. dyne also plans for the loss of each device. Without one of the two boards in the middle the two ends have to talk to each other, and the plan is then `distributed`.
+"Neighbours only" is said of the parts of the model. The seventh sensor's board has no part and sends what it sees to all six. dyne also plans for the loss of each device (without regard to time; whether a board is fast enough for two areas is open, see G8 in section 5). Without one of the two boards in the middle the two ends have to talk to each other, and the plan is then `distributed`.
