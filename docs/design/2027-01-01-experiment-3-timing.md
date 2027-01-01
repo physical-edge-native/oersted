@@ -175,8 +175,12 @@ Expected before the counted runs (after 100 episodes with seed 802): E1 the rule
 behind" costs less standing than the full rule, at no more than 5 points more contacts; E3 slower walking lowers contacts more than the rule does, because the
 sensors often do not see a person behind a box; E4 with the film's distances, stopping with the rule has contacts in at most 5 % of the pushes into the way.
 
-**Added after the first counted runs were seen** (things from 0.5 m, level sensors): the rule, and the rule "only behind", at 0.10 m/s, on the same episodes. Chosen because the
-rule and slow walking each halved the contacts. A result of these two is a hint for the next experiment, not a test.
+**Added after the first counted runs were seen** (things from 0.5 m, level sensors), on **new seeds, 65 to 68**, with the film's distances as well: the rule, and the rule "only
+behind", at 0.10 m/s, chosen because the rule and slow walking each halved the contacts. And the comparison the demo is about: stopping at 0.15 and at 0.10 m/s, the rule at both speeds and
+"only behind" at 0.10 m/s, **each without a prediction, with constant velocity, and with the trained model**. With a prediction erg also stops if something is predicted to
+be within 10 cm of where it will be in 0.5, 1, 1.5 or 2 s. Thresholds from seed 71 (250 episodes, 69 pushes into the way, 0.10 m/s without the rule; contact / standing): no prediction 18.8 % /
+1.8 s; model at 0.1, 0.15, 0.2, 0.3, 0.4: 15.9 / 2.1, 15.9 / 2.0, 17.4 / 1.9, 18.8 / 1.8, 18.8 / 1.8; constant velocity at 0.5: 15.9 / 2.5. Set to 0.15 for the model and 0.5 for constant
+velocity. Hypothesis E6: with the best rule, the model lowers the contacts (interval below 0). After the tuning I expect that it does **not**: the gain was two pushes of 69.
 
 **Other places for the sensors**, with the seven at hand: every second one at 50 cm, all at 50 cm, a seventh on the short wall looking along erg's way, and both. A sensor
 at 50 cm sees a person's body over a box of 30 cm, and the box itself from 0.5 m on. On 120 episodes with seed 7 the person at a box was seen in 69 % of the time with all sensors

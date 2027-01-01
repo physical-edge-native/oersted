@@ -1,6 +1,6 @@
 """Experiment 3, closed loop along erg's way: what the rules give and what they cost.
 
-    python sim/walk.py --n 250 --seed S [--film] [--layouts | --later] [--out FILE.npz]
+    python sim/walk.py --n 250 --seed S [--film] [--layouts | --later | --prediction MODEL_DIR] [--out FILE.npz]
 
 erg walks along its line and may slow down or stop; it does not go around. It sees only what the room's devices see, 4 frames (0.26 s)
 old. All policies meet the same episodes. Written by an AI assistant (Claude Code), 2027-01-01.
@@ -10,6 +10,7 @@ import argparse
 import numpy as np
 import torch
 
+import chain
 import person as P
 import warn as W
 import world as w
@@ -33,6 +34,9 @@ LATER = {
     "rule, at 0.10 m/s": (0.10, True, "wait", 0.15),
     "rule only if the person is behind the thing, at 0.10 m/s": (0.10, True, "behind", 0.15),
 }
+AHEAD = (0, 1, 2, 3)        # the horizons used: 0.5, 1, 1.5 and 2 s
+# --prediction: each of these without a prediction, with constant velocity and with the trained model
+WITH = ["stops for what is in its way", "the same at 0.10 m/s", "rule: waits before the track", "rule, at 0.10 m/s", "rule only if the person is behind the thing, at 0.10 m/s"]
 
 
 def standing(seen, dwell, y):
@@ -57,7 +61,9 @@ LAYOUTS = {                 # only sensors at hand: seven
 SEVENTH = (0.35, 1.35, 0)
 
 
-def run(name, n, seed, film, layout="level"):
+def run(name, n, seed, film, layout="level", predict=None, threshold=0.5):
+    """predict: None, "constant velocity", or a model (chain.SnModel). erg then also stops when something is predicted, above the threshold, to
+    be within 10 cm of it at the time it would be there."""
     speed, stops, rule, keep = {**POLICIES, **LATER}[name]
     raised, seventh = LAYOUTS[layout]
     w.SENSORS = SIX + [SEVENTH] * seventh
@@ -67,17 +73,30 @@ def run(name, n, seed, film, layout="level"):
     hit, stood, slow = torch.zeros(n, dtype=torch.bool), torch.zeros(n), torch.zeros(n)
     hit_speed = torch.zeros(n)
     frames = int(P.LENGTH / P.DT)
+    pictures = []
     for _ in range(frames):
         wd.erg = torch.stack([x, wd.y], -1)
         _, now, dwell = W.frames_of(wd, seen)
-        views = (views + [(now, *standing(seen, dwell, wd.y))])[-OLD - 1:]
+        pictures = (pictures + [now])[-16:]
+        later = []
+        if predict is not None and len(pictures) == 16:
+            if predict == "constant velocity":
+                later = W.constant_velocity(now, pictures[-1 - W.BACK[0]])
+            else:
+                q = predict.forward(W.inputs(pictures, dwell, False, False))
+                later = [w.to_cells(q[..., 9 * i:9 * i + 9]) for i in range(5)]
+        views = (views + [(now, *standing(seen, dwell, wd.y), later)])[-OLD - 1:]
         want = torch.full((n,), speed if wd.t >= P.WARM else 0.0)
-        pic, at, behind = views[0]
+        pic, at, behind, later = views[0]
         if wd.t >= P.WARM:
             if stops:                                     # something within 10 cm of its body on the next 25 cm
                 ahead = x[:, None] - w.CELLS[:, 0]
                 lane = (ahead > -0.05) & (ahead < 0.25 + W.NEAR) & ((w.CELLS[:, 1] - wd.y[:, None]).abs() < W.NEAR)
                 want = torch.where(((pic > 0.5) & lane).any(1), torch.tensor(0.0), want)
+                for i in AHEAD if later else ():
+                    there = torch.stack([x - speed * (W.HORIZONS[i] - OLD * P.DT), wd.y], -1)
+                    near = (w.CELLS - there[:, None]).norm(dim=-1) < W.NEAR
+                    want = torch.where(((later[i] > threshold) & near).any(1), torch.tensor(0.0), want)
             if rule:
                 gap = x - at - HALF                       # to the track of the thing; negative inside it: then erg walks on and out
                 on = (gap > 0) & (gap < keep + 0.11 + 0.15 * OLD * P.DT)
@@ -102,16 +121,21 @@ def main():
     p.add_argument("--seed", type=int, default=1)
     p.add_argument("--layouts", action="store_true", help="two policies with every placing of the sensors")
     p.add_argument("--later", action="store_true", help="the policies chosen after the first counted runs")
+    p.add_argument("--prediction", help="the trained model: compare without a prediction, constant velocity, and the model")
+    p.add_argument("--thresholds", type=float, nargs=2, default=(0.5, 0.5), help="for constant velocity and the model")
     p.add_argument("--film", action="store_true", help="the distances and speeds proposed for the film (person.py)")
     p.add_argument("--out")
     a = p.parse_args()
     torch.set_num_threads(1)
     torch.set_grad_enabled(False)
     out = {}
-    runs = [(p_, l) for l in LAYOUTS for p_ in ("stops for what is in its way", "rule: waits before the track")] if a.layouts else [(p_, "level") for p_ in (LATER if a.later else POLICIES)]
-    for policy, layout in runs:
-        r, wd = run(policy, a.n, a.seed, a.film, layout)
-        name = f"{policy} / {layout}" if a.layouts else policy
+    runs = [(p_, l, None) for l in LAYOUTS for p_ in ("stops for what is in its way", "rule: waits before the track")] if a.layouts else [(p_, "level", None) for p_ in (LATER if a.later else POLICIES)]
+    if a.prediction:
+        runs = [(p_, "level", q) for p_ in WITH for q in (None, "constant velocity", "model")]
+        model = chain.SnModel(a.prediction)
+    for policy, layout, q in runs:
+        r, wd = run(policy, a.n, a.seed, a.film, layout, model if q == "model" else q, a.thresholds[q == "model"])
+        name = f"{policy} / {layout}" if a.layouts else f"{policy} / {q or 'no prediction'}" if a.prediction else policy
         out.update({f"{name}:{k}": v.numpy() for k, v in r.items()})
         into = wd.moves & (wd.along == 0)
         print(f"{name:45s}  contact {100 * r['hit'].float().mean():5.1f} % (pushed into the way: {100 * r['hit'][into].float().mean():5.1f} %), stood {r['stood'][~into].mean():.1f} s where nothing came, walked {r['walked'].mean():.2f} m", flush=True)
