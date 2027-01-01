@@ -63,4 +63,16 @@ Simulated, 2027-01-01. G1 to G3 wait for the trained models.
 | 104 | 96.5 % | 48.2 % | 19.6 % | +48.3 points, +47.5 to +49.2 |
 
 This compares a global model with boards that talk only to their neighbours. A single computer that receives all readings could compute the same sums, so this is not a gain over a central solution.
-In the furniture room the figure with the global model is only 91 % (2 × 150 episodes, a trial, not counted). That is not good enough for the film yet.
+
+**Furniture room.** A trial (2 × 150 episodes) gave only 91 % there: readings on the furniture 12 to 20 cm beside erg were taken for erg. A reading now counts as erg's only within **10 cm** of its expected
+outline instead of 15. Chosen on seed 73, furniture room / open room: 15 cm 91.5 / 95.4 %, 12 cm 95.8 / 96.7 %, 10 cm 97.9 / 97.8 %, 8 cm 98.4 / 98.5 %, 6 cm 90.2 / 88.1 %. 8 cm is a little better still but next to the drop, and real
+readings may be worse than simulated ones, so 10. Leaving out what a zone had already read before erg came was tried too and not taken: it helps at 15 and 12 cm and harms at 10 and below.
+
+Counted again with 10 cm on new seeds 105 to 108, 1000 episodes per room (range over the four seeds):
+
+| room | with the global model | own and neighbours' sums | gain |
+|---|---:|---:|---|
+| furniture | 97.7 to 98.7 % | 48.0 to 48.4 % | +49.5 to +50.3 points |
+| open | 98.0 to 98.7 % | 47.9 to 48.4 % | +49.9 to +50.3 points |
+
+Simulated erg is a disc of known radius that walks a straight line at a known speed. Arms, legs and turning come with the recording of the real erg.

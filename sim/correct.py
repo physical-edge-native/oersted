@@ -93,7 +93,7 @@ def run(a):
         np.savez_compressed(a.out, **out)
 
 
-def shares(frame, p, erg_r=w.ERG_R, gate=0.15):
+def shares(frame, p, erg_r=w.ERG_R, gate=0.10):
     """What every board finds in its own readings near p, the place it believes erg to be: (n, boards, 2) sums and (n, boards) counts."""
     pos, th, r, nothing = frame
     hit = pos[:, None] + r[..., None] * torch.stack([th.cos(), th.sin()], -1)
