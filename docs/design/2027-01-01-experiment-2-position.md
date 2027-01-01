@@ -9,7 +9,7 @@ room and no compass.
 
 | Stage of the demo | Position | Heading | Why |
 |---|---|---|---|
-| Entering and walking to the mark while the cart moves | 5 cm | 5 degrees | the controller keeps 10 cm more than erg's radius |
+| Entering and walking to the mark while things move | 5 cm | 5 degrees | the controller keeps 10 cm more than erg's radius |
 | Walking in an empty lane beside the box | 10 cm | 10 degrees | a third of a patch; 10 degrees are 9 cm at the 0.5 m it looks ahead |
 | Reaching the mark | 15 cm | - | the mark is drawn with a radius of 20 cm |
 
@@ -38,7 +38,7 @@ same chain with the true position.
 
 | | Hypothesis | Passes if |
 |---|---|---|
-| P3 | `both` is good enough for the walk with the cart | 90th percentile within the first line of the table, and collisions at most 5 points above the true position |
+| P3 | `both` is good enough for the walk while things move | 90th percentile within the first line of the table, and collisions at most 5 points above the true position |
 | P4 | `reckon` alone is good enough for a short walk in an empty lane (up to 1.5 m) | 90th percentile within the second line |
 | P5 | `track` alone is not enough | its heading misses the first line, because erg also stands still and turns on the spot |
 
