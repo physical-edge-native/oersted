@@ -45,6 +45,30 @@ class Loss(unittest.TestCase):
         v = [r.command(torch.tensor([0.1])).item() for _ in range(6)]
         self.assertEqual([x > 0 for x in v], [True] * 4 + [False] * 2)          # 0.26 s, then 0.325 s without a word
 
+    def test_a_board_that_goes_off(self):
+        seen = []
+
+        def watch(s):
+            seen.append((s["t"], s["now"].clone()))
+        for board, takes_over in ((5, None), (5, 1.5)):
+            seen.clear()
+            made = []
+            how = dict(HOW, radio=lambda n, place, s: made.append(radio.Off(n, place, s, board, takes_over)) or made[0], watch=watch)
+            walk.run("rule, at 0.10 m/s", 4, 9, True, **how)
+            own = radio.OWN[board]
+            for e in range(4):
+                at = lambda d: min(seen, key=lambda x: abs(x[0] - (made[0].when[e].item() + d)))[1][e][own]
+                self.assertTrue(torch.equal(at(0.2), at(0.8)))                    # the last cells
+                self.assertEqual(at(1.3).max().item(), 0.0)                       # nothing any more
+                if made[0].when[e] < 10:
+                    self.assertEqual(at(3.0).max().item() > 0, takes_over is not None)
+
+    def test_a_far_corner_off_does_not_stop_erg_and_its_own_area_does(self):
+        on = go(6, 9, 0.0, empty=True, furniture=False)
+        off = lambda b: go(6, 9, empty=True, furniture=False, radio=lambda n, place, s: radio.Off(n, place, s, b))
+        self.assertTrue(torch.allclose(off(3)["walked"], on["walked"], atol=0.02))
+        self.assertGreater((on["walked"] - off(2)["walked"]).min().item(), 0.1)
+
 
 if __name__ == "__main__":
     unittest.main()

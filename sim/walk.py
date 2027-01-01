@@ -91,8 +91,9 @@ def run(name, n, seed, film, layout="level", predict=None, threshold=0.5, empty=
     for _ in range(frames):
         wd.erg = place
         if radio:
+            radio.begin(wd)
             frame = wd.sense(radio.at, radio.evidence_heard(), radio.area)
-            finder.update(frame, radio.at, radio.share.heard())
+            finder.update(frame, radio.at, radio.shares_heard())
             now, later, unknown = radio.predict(wd.twin()[0], 12)
             dwell = seen.update(now, wd.t)
         else:

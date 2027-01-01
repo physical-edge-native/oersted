@@ -58,12 +58,18 @@ class Radio:
         self.age, self.silent = torch.zeros(n, 6), torch.zeros(n)
         self.last = torch.zeros(n)
 
+    def begin(self, wd):
+        """Before the sensors are read."""
+
     def evidence_heard(self):
         """(n, sensors, cells)"""
         ok = self.evidence.heard()
         for k in range(6):
             ok[:, k, k] = True
         return ok[:, :, AREA]
+
+    def shares_heard(self):
+        return self.share.heard()
 
     def places(self, place):
         self.at = torch.where(self.place.heard()[..., None], place[:, None], self.at)
@@ -106,6 +112,45 @@ class Radio:
         return self.last
 
 
+class Off(Radio):
+    """Nothing is lost by radio, but one board goes off at a moment drawn for every episode: 0.3 to 1.3 s after the push begins, or after the person
+    has come and stopped where nothing is pushed. Its sensor is gone. Its area: the others use the last cells for 1 s, then nothing from there; for
+    the PC it is unknown from then on. takes_over: s after which another board has the area, beginning with an empty map; None: nobody."""
+
+    def __init__(self, n, place, seed, board, takes_over=None):
+        super().__init__(n, place, seed, 0.0)
+        self.board, self.takes_over, self.when = board, takes_over, None
+        self.wait = 0.3 + torch.rand(n, generator=torch.Generator().manual_seed(seed + 8000))
+
+    def begin(self, wd):
+        if self.when is None:
+            self.when = torch.where(wd.moves, wd.start, wd.arrive + 1.0) + self.wait
+            self.kept = torch.full((len(self.when), w.NX * w.NY), 0.2)
+        self.off = wd.t >= self.when
+        self.since = wd.t - self.when
+        self.back = self.off & (self.since >= self.takes_over) if self.takes_over is not None else torch.zeros_like(self.off)
+        if self.takes_over is not None:
+            new = self.back & (self.since < self.takes_over + P.DT)
+            wd.logodds = torch.where(new[:, None] & OWN[self.board], torch.tensor(0.0), wd.logodds)
+
+    def evidence_heard(self):
+        ok = super().evidence_heard()
+        ok[:, self.board] &= ~self.off[:, None]
+        return ok
+
+    def shares_heard(self):
+        ok = super().shares_heard()
+        ok[:, self.board] &= ~self.off
+        return ok
+
+    def predict(self, twin, most):
+        gone = (self.off & ~self.back)[:, None] & OWN[self.board]
+        self.kept = torch.where(gone, self.kept, twin)
+        silent = gone & (self.since > OLDEST)[:, None]
+        now, later, unknown = super().predict(torch.where(silent, torch.tensor(0.0), self.kept), most)
+        return now, later, unknown | silent
+
+
 def main():
     """Experiment 6: the same episodes with more and more messages lost."""
     import argparse
@@ -119,17 +164,28 @@ def main():
     p.add_argument("--seed", type=int, default=1)
     p.add_argument("--n", type=int, default=125)
     p.add_argument("--loss", nargs="+", default=["0", "0.01", "0.05", "0.2", "0.05x5", "0.2x5"], help="share, or share x mean burst")
+    p.add_argument("--off", action="store_true", help="experiment 8: nothing lost, but a corner board goes off")
     p.add_argument("--plain", action="store_true", help="without the waiting rule")
     p.add_argument("--empty", action="store_true")
     a = p.parse_args()
     torch.set_num_threads(1)
     torch.set_grad_enabled(False)
     out = {}
-    for what in a.loss:
-        share, burst = (float(x) for x in (what.split("x") + ["1"])[:2])
+    cases = {"all boards on": lambda n, place, seed: Radio(n, place, seed, 0.0)}
+    if a.off:
+        for board in (0, 2, 3, 5):
+            for takes_over in (None, 1.5):
+                name = f"room{board} off, " + ("nobody takes over" if takes_over is None else "its area taken over after 1.5 s")
+                cases[name] = lambda n, place, seed, board=board, t=takes_over: Off(n, place, seed, board, t)
+    else:
+        cases = {}
+        for what in a.loss:
+            share, burst = (float(x) for x in (what.split("x") + ["1"])[:2])
+            name = f"{100 * share:g} % lost" + (f", {burst:g} in a row" if burst > 1 else "")
+            cases[name] = lambda n, place, seed, share=share, burst=burst: Radio(n, place, seed, share, max(burst, 1 / (1 - share) if share < 1 else 1))
+    for name, how in cases.items():
         r, wd = walk.run("the same at 0.10 m/s" if a.plain else "rule, at 0.10 m/s", a.n, a.seed, True, predict="constant velocity, at most 1.2 m", threshold=0.3, furniture=not a.empty, empty=a.empty,
-                         seventh_at=walk.SEVENTH, finder=correct.Finder, radio=lambda n, place, seed: Radio(n, place, seed, share, max(burst, 1 / (1 - share) if share < 1 else 1)))
-        name = f"{100 * share:g} % lost" + (f", {burst:g} in a row" if burst > 1 else "")
+                         seventh_at=walk.SEVENTH, finder=correct.Finder, radio=how)
         out.update({f"{name}:{k}": v.numpy() for k, v in r.items()})
         into = wd.moves & (wd.along == 0)
         print(f"{name}: contact {100 * r['hit'][into].float().mean():.1f} % of {int(into.sum())}, other {int(r['hit'][~into].sum())}, stood {r['stood'][~into].mean():.2f} s, way {r['walked'][~into].mean():.2f} m, known {100 * r['known'].mean():.1f} %", flush=True)
