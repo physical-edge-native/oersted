@@ -149,8 +149,48 @@ class Finder:
         self.at = self.at + 0.4 * fix
         self.v = (self.v + 0.3 * fix).clamp(-0.16, 0.16) * 0.98
 
-    def walk_on(self):
+    def walk_on(self, told=None, side=None):
         self.at = self.at + self.v * P.DT
+
+
+def statements(frame, at, behind=0.075, band=0.20):
+    """What every board says about erg's place from its own readings, measured from `at` (n, boards, 2): each reading says that erg's middle is
+    `behind` m behind the point measured; surely along the ray, less surely across it, as a zone is wide. -> weights (n, boards, 2, 2), of which
+    three numbers differ, and weighted corrections (n, boards, 2): five numbers a board sends."""
+    pos, th, r, nothing = frame
+    u = torch.stack([th.cos(), th.sin()], -1)                                  # (boards, zones, 2)
+    across = torch.stack([-u[..., 1], u[..., 0]], -1)
+    off = pos[:, None] + (r[..., None] + behind) * u - at[:, :, None]
+    use = ((off.norm(dim=-1) < band) & ~nothing).float()
+    along, side = use / 0.05 ** 2, use / (0.05 ** 2 + (0.05 * r) ** 2)
+    W = torch.einsum("nbz,bzi,bzj->nbij", along, u, u) + torch.einsum("nbz,bzi,bzj->nbij", side, across, across)
+    y = torch.einsum("nbz,bzi->nbi", along * (off * u).sum(-1), u) + torch.einsum("nbz,bzi->nbi", side * (off * across).sum(-1), across)
+    return W, y
+
+
+class Told:
+    """The global model for erg's real shape (experiment 9): adds up the boards' statements and moves erg's place on with the speed it was told to
+    walk. share: how much of that speed erg really walks; an assumption."""
+
+    def __init__(self, start, seed, share=1.0):
+        self.at = start + 0.02 * torch.randn(start.shape, generator=torch.Generator().manual_seed(seed))
+        self.v, self.share = torch.zeros_like(self.at), share
+
+    def update(self, frame, at=None, heard=None):
+        b = self.at[:, None].expand(-1, frame[2].shape[1], -1) if at is None else at
+        W, y = statements(frame, b)
+        y = y + torch.einsum("nbij,nbj->nbi", W, b - self.at[:, None])         # measured from an old place: turned into one from here
+        if heard is not None:
+            W, y = W * heard[..., None, None], y * heard[..., None]
+        fix = torch.linalg.solve(W.sum(1) + 300.0 * torch.eye(2), y.sum(1))
+        self.at = self.at + 0.03 * fix
+        self.v = (self.v + 0.0005 / 0.065 * fix).clamp(-0.16, 0.16) * 0.98
+
+    def walk_on(self, told=None, side=None):
+        """told: m/s forward, along -x; side: m/s to erg's left, along -y."""
+        none = torch.zeros(len(self.at))
+        ahead = -torch.stack([none if told is None else told, none if side is None else side], -1)
+        self.at = self.at + (self.v + self.share * ahead) * P.DT
 
 
 def erg(a):

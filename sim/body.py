@@ -47,6 +47,11 @@ class Bodies:
         ahead, left = c * d[:, 0] + s * d[:, 1], -s * d[:, 0] + c * d[:, 1]
         return torch.tensor(self.start - np.stack([ahead, left], -1), dtype=torch.float32)
 
+    def at_raw(self, i):
+        d = self.env[i].data.qpos[:2] - self.zero[i]
+        c, s = math.cos(self.zero_yaw[i]), math.sin(self.zero_yaw[i])
+        return self.start[i] - np.array([c * d[0] + s * d[1], -s * d[0] + c * d[1]])
+
     def step(self, forward, believed, line, dt):
         """forward: m/s, as decided by the devices; believed: (n, 2), where they think erg is; line: y of the way it is to keep."""
         self.time += dt
@@ -56,6 +61,7 @@ class Bodies:
         side = np.clip(0.5 * off, -SIDE, SIDE)
         turn = np.clip(-1.0 * yaw, -TURN, TURN)
         commands = np.stack([v, side, turn], -1) * (v > 0.02)[:, None]
+        self.side = torch.tensor(commands[:, 1], dtype=torch.float32)
         todo = int(round(self.time / B.DT)) - self.steps
         self.steps += todo
         for i, e in enumerate(self.env):
