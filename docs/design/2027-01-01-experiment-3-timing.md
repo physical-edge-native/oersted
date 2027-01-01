@@ -1,0 +1,144 @@
+# Experiment 3: how often, how old, how far ahead
+
+Date: 2027-01-01. Issue: #1. Written by an AI assistant (Claude Code). Sections 1 to 3 answer from figures that exist, before any training.
+Section 4 states the experiment; **nothing of it has been run**. Each figure says whether it is *measured*, a *simulation* or an *estimate*.
+
+**The question.** Can the prediction run every 0.1 s, and is that enough to tell, from a person's preparation and the start of a
+movement, that erg's path will be blocked?
+
+**Short answer.**
+
+- 0.1 s is enough. Going from 0.1 s to 0.05 s makes the data 0.05 s younger at worst, and erg walks less than 1 cm in that time. The
+  sensor itself gives a new frame only every 0.065 s.
+- On a PC the two models need under 1 ms. On the ESP32 boards, the models trained so far are far too large: about 1 to 3 s per step
+  for each (estimate). Models about 20 times smaller would fit into 0.2 s, not into 0.1 s.
+- What decides is the time of warning. erg needs to know about **1.6 s before** it would reach the blocked place. A box pushed at
+  0.3 m/s gives that from its first movement if it starts half a metre or more away; one pushed at 1 m/s does not inside a room.
+- These sensors cannot see an intention. At best they see "a person stands at this box, perhaps bent". So erg has to treat the space in
+  front of such a box as possibly blocked **before** anything moves.
+
+## 1. Time and distance erg needs
+
+*Simulation* (erg's MuJoCo model and base controller, erg main, 5 seeds with and without its servo model, from 0.15 m/s, no fall in 40 runs):
+
+| Action | Result |
+|---|---|
+| Stop, command falling by 0.2 m/s per second as erg's command path does | 8.4 cm on average, **10.7 cm at most**; still after about 2 s |
+| Stop, command to zero at once | 3.2 cm on average, 5.8 cm at most |
+| Step aside at 0.05 m/s | 4 cm after 1 s, 9 cm after 2 s, 19 cm after 4 s |
+
+- **Stepping aside does not avoid a moved box.** To clear half a box of 40 cm and its own half width erg needs about 38 cm, or 8 s. erg
+  can stop in time, and then go around.
+- **erg cannot hurry through.** Crossing the track of a 40 cm box takes (0.40 + 0.36) / 0.15 = 5 s, longer than any horizon tested here.
+- **A standing erg is still hit by a box pushed onto it.** The chain keeps erg out of a box's way; it cannot protect erg from a person who does not
+  look. The film's rules for the person cover that.
+
+## 2. Age of the data when erg acts
+
+| Part | Typical | At worst | Kind |
+|---|---:|---:|---|
+| waiting for the next sensor frame, 8 x 8 zones | 33 ms | 65 ms | *measured* rate 15.4 per second (biot, `measured/2026-10-11-vl53l5cx`) |
+| reading the frame out (1,360 bytes at 400 kHz) | 31 ms | 31 ms | *estimate* |
+| waiting for the next step, period P | P/2 | P | |
+| evidence from the boards to the PC | 2 ms | 9 ms | half of *measured* round trips over the access point: about 4 ms; 18 ms at the 95th percentile (dyne) |
+| both models on the PC | 1 ms | 1 ms | *measured* on one core of a 2.1 GHz server, 0.36 + 0.40 ms |
+| tokens to erg | 2 ms | 9 ms | as above, erg's radio not yet measured |
+| waiting for erg's control step | 10 ms | 20 ms | erg's period |
+
+The warning erg needs before it would reach the blocked place = age at worst + 0.71 s (10.7 cm of stopping at 0.15 m/s) + 0.67 s
+(10 cm of distance kept).
+
+| Period P | Age, typical | Age at worst | erg walks meanwhile | a box at 1 m/s moves meanwhile | **Warning needed** |
+|---:|---:|---:|---:|---:|---:|
+| 0.05 s | 0.10 s | 0.19 s | 2.8 cm | 19 cm | 1.57 s |
+| **0.1 s** | 0.13 s | 0.24 s | 3.5 cm | 24 cm | **1.62 s** |
+| 0.2 s | 0.18 s | 0.34 s | 5.0 cm | 34 cm | 1.72 s |
+| 0.4 s | 0.28 s | 0.54 s | 8.0 cm | 54 cm | 1.92 s |
+| 0.2 s, small models on the boards (*estimate*) | 0.28 s | 0.45 s | 6.7 cm | 45 cm | 1.83 s |
+
+The period is a small part of the sum; stopping and the distance kept are most of it. So the horizon has to reach about **2 s**. A
+longer one is of use only if the prediction is right that far ahead, which the experiment measures.
+
+**From the first movement alone**, a box at distance d from erg's path arrives after d / speed:
+
+| Speed of the box | Must start at least this far from the path to leave 1.62 s |
+|---:|---:|
+| 0.3 m/s | 0.5 m |
+| 0.5 m/s | 0.8 m |
+| 1.0 m/s | 1.6 m |
+
+## 3. Can the boards compute and send it in time?
+
+Operations and bytes are counted from dyne's plans (one multiplication with its addition = 1 operation). The speed of the ESP32 is
+an **estimate**: dyne estimates 40 to 45 ms for erg's leg policy of 5,904 weights in the present interpreter with its faster way of reading weights, and
+about 15 ms in the faster interpreter if the ratio seen on a PC holds (dyne `docs/STATUS.md`). That is 7.2 and 2.5 microseconds per
+operation. Compiling ahead of time does not work on this chip yet (dyne `docs/research/2026-12-10-aot-on-the-pc.md`).
+
+| Model, per step | Operations, busiest board | ESP32, faster / present interpreter | Bytes between boards | Radio messages of up to 250 bytes | Time on air at 2 ms each |
+|---|---:|---:|---:|---:|---:|
+| Prediction, reach 1 (trained) | 354,000 | 0.9 / 2.5 s | 8,424 | 44 | 88 ms |
+| Observation, reach 1 (trained) | 428,000 | 1.1 / 3.1 s | 10,944 | 59 | 118 ms |
+| Prediction, reach 2 (trained) | 828,000 | 2.1 / 6.0 s | 18,144 | 85 | 170 ms |
+| Small prediction: 3 numbers in, 2 out per patch, width 8 (not trained) | about 15,000 | 0.04 / 0.11 s | about 190 | 6, broadcast | 12 ms or less |
+| Small observation: 5 in, 3 out, width 8 (not trained) | about 20,000 | 0.05 / 0.14 s | about 300 | 6, broadcast | 12 ms or less |
+
+- **0.1 s on the boards: no.** Not with any of these, and for the trained ones neither computing nor radio fits.
+- **0.2 s on the boards: possible** with the two small models in the faster interpreter (about 0.09 s of computing), if the estimate holds
+  and if so small a model still does the task. Both are open.
+- **0.1 s on the PC: yes**, with a wide margin; the boards then send only the evidence of their cells, one message each.
+- The speed is measured on hands-on day 2. A solver in the firmware's own language instead of WebAssembly would be faster; that is a question to dyne.
+
+**Plan:** the film runs at 0.1 s with the models on the PC unless the small models pass section 4 and day 2 confirms their time. The small
+models are trained in any case, as running on the boards is the aim. The film says which computer did what.
+
+## 4. The experiment
+
+**What the sensors can see.** A sensor stands 10 cm above the floor and looks level; its 8 rows cover 45 degrees upwards and downwards together. At 1 m it sees up to 0.5 m,
+at 2 m up to 0.9 m, at 3 m up to 1.3 m; one zone is 10, 21 and 31 cm wide there (geometry). So it sees legs, boxes, and a body that bends down 2 m away; not
+hands, grip or gaze. **Before the first movement the sensors can tell that a person stands at a box and perhaps that they bend, not that they
+will move it.** Whether bending can be told from standing is measured with the recordings of day 1.
+
+**Scene.** A person (two legs at the sensors' height, and a body above) walks up to a box (40 x 30 cm) or a chair (four thin legs), stops, bends, and
+
+- *moves it* (half of the episodes): pushes or carries it across erg's path at 0.3 to 1.0 m/s, starting 0.5 to 3 s after arriving;
+- *does not move it* (the other half): walks past, or stops, bends, touches it and leaves.
+
+Arrival times, places and directions are random; approach, stopping and bending are drawn from the **same** distributions in both halves, so that
+a model cannot tell them apart by how the simulation was written. That also means: any success before the first movement would be a fault of the
+simulation, not foresight, and is checked as such.
+
+**Blocked** means: a thing will be within erg's corridor (36 cm wide, plus 10 cm on each side) at the place where erg will be, at 0.15 m/s, within the horizon. **Missed**: no
+alarm by the warning time of section 2. **False alarm**: erg is told "blocked" for more than 0.5 s in an episode in which its corridor stays free.
+
+| | Values |
+|---|---|
+| Period | 0.05, 0.1, 0.2, 0.4 s, with the ages of section 2 |
+| Horizon | 0.5, 1, 1.5, 2, 3 s |
+| Methods | last value; constant velocity (the shift that best fits the last 0.5 s, per thing); the model; the model with one more input per patch: how long a person has stood within reach of the thing there |
+| Added rule | "space in front of a box at which a person stands is possibly blocked", with each method and alone |
+
+1000 episodes per cell, other seeds than in training, the alarm threshold of every method set on training data to at most 20 % false alarms.
+
+| | Hypothesis | Passes if |
+|---|---|---|
+| T1 | 0.1 s is enough | missed blocks at 0.1 s at most 2 points above 0.05 s (upper end of the 95 % interval, paired) |
+| T2 | 0.2 s is bearable for the boards | at most 5 points above 0.1 s |
+| T3 | The model warns earlier than constant velocity | fewer missed blocks at equal false alarms, interval below 0 |
+| T4 | The person's approach helps | fewer missed blocks than the model without it, interval below 0 |
+| T5 | No method foresees the movement | before the first movement, alarms are as frequent in both halves (difference within 3 points); if not, the simulation is at fault |
+| T6 | The rule is needed for fast pushes | at 0.7 to 1.0 m/s every method without the rule misses more than half |
+| T7 | The chain with the rule keeps erg safe | collisions at most 5 %, and erg still reaches its mark in at least 70 % of the episodes |
+
+**The cost of the rule** is reported beside T7: how often, and for how long, erg stops or goes around although nothing would have blocked its path.
+
+## 5. If the sensors see too little: options with equipment at hand
+
+A proposal, not a decision. Nothing is bought.
+
+| Option | What it adds | Cost |
+|---|---|---|
+| Some sensors higher or tilted up | arms and a bent body nearer than 2 m | fewer sensors for the floor; to be tried on day 1 |
+| An inertial sensor on the box or chair (boards at hand) | touch and the first movement within some hundredths of a second, and that it is *this* box. Not the intention | a device on every thing that may move. It fits the idea of devices in the room, and it is honest only if the film says so |
+| A camera on the PC, if there is one | posture, arms, direction of gaze: the only option that may see the preparation itself | a person's picture is processed, on that PC only and not stored; a public model for posture must be found; its work is not spread over the room's devices |
+
+Recommended order: try tilting on day 1; then the inertial sensor; the camera only if both fall short and the maintainer wants the preparation itself to be seen.
