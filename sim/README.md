@@ -8,6 +8,7 @@ assistant (Claude Code).
 |---|---|
 | `world.py` | room, moving things, sensors, evidence per cell, erg as a disc |
 | `chain.py` | tokens, the models as dyne wrote them, the stand-in controller |
+| `message.py` | the radio message that carries the tokens, as proposed to erg |
 | `data.py` | training pairs |
 | `devices.yaml`, `places.txt` (from `places.py`) | the six room devices and the patches of the floor, both in metres, for dyne |
 | `check_model.py` | the measure dyne recorded, computed again here, next to simple answers |

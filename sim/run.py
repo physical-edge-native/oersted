@@ -1,5 +1,5 @@
 """Closed-loop episodes: python run.py CONDITION [--pred DIR] [--obs DIR] [--n 1000] [--seed 1] [--delay FRAMES] [--loss P]
-[--pose-error] [--out FILE.npz]. Conditions and measures: docs/design/2027-01-01-experiment-1.md.
+[--pose-error SD] [--every FRAMES] [--out FILE.npz]. Conditions and measures: docs/design/2027-01-01-experiment-1.md.
 
 Written by an AI assistant (Claude Code), 2027-01-01.
 """
@@ -21,7 +21,8 @@ p.add_argument("condition")
 p.add_argument("--pred"); p.add_argument("--obs")
 p.add_argument("--n", type=int, default=1000); p.add_argument("--seed", type=int, default=1)
 p.add_argument("--delay", type=int, default=0); p.add_argument("--loss", type=float, default=0.0)
-p.add_argument("--pose-error", action="store_true")
+p.add_argument("--pose-error", type=float, default=0.0, help="standard deviation, cm and degrees, constant in an episode")
+p.add_argument("--every", type=int, default=1, help="frames from one set of tokens to the next (1: 10 per second)")
 p.add_argument("--out")
 a = p.parse_args()
 torch.set_num_threads(1)
@@ -29,8 +30,8 @@ torch.set_grad_enabled(False)
 
 wd = w.World(a.n, a.seed)
 extra = torch.Generator().manual_seed(a.seed + 500)     # errors, loss: apart from the world's own stream
-err_p = 0.05 * torch.randn(a.n, 2, generator=extra) * a.pose_error
-err_y = math.radians(5) * torch.randn(a.n, generator=extra) * a.pose_error
+err_p = 0.01 * a.pose_error * torch.randn(a.n, 2, generator=extra)
+err_y = math.radians(a.pose_error) * torch.randn(a.n, generator=extra)
 pred = chain.SnModel(a.pred) if a.condition.startswith("twin-model") else None
 obs = chain.SnModel(a.obs) if a.condition.endswith("-model") and a.condition.startswith("twin") else None
 steer = chain.Controller()
@@ -71,13 +72,13 @@ for k in range(WARM + LIMIT):
         wd.sense(wd.erg + err_p)
         frames = (frames + [wd.twin()[0]])[-11:]
     if len(frames) == 11 or not sensing:
-        sent.append((k, tokens()))
-        got = torch.rand(a.n, int(owner.max()) + 1, generator=extra)[:, owner] >= a.loss
-        if len(sent) > a.delay:
-            born, tok = sent[-1 - a.delay]
+        if k % a.every == 0:
+            sent.append((k, tokens()))
+        if sent and k - sent[0][0] >= a.delay:
+            born, tok = sent.pop(0)
+            got = torch.rand(a.n, int(owner.max()) + 1, generator=extra)[:, owner] >= a.loss
             held = torch.where(got[..., None], tok, held)
             stamp = torch.where(got, born, stamp)
-            sent = sent[-1 - a.delay:]
     cmd = torch.zeros(a.n, 3)
     if k >= WARM:
         age = k - stamp
@@ -98,7 +99,7 @@ for k in range(WARM + LIMIT):
         done |= arrived
         if bool((hit | done).all()):
             break
-name = a.condition + (f"+delay{a.delay}" if a.delay else "") + (f"+loss{a.loss}" if a.loss else "") + ("+pose" if a.pose_error else "")
+name = a.condition + (f"+delay{a.delay}" if a.delay else "") + (f"+loss{a.loss}" if a.loss else "") + (f"+pose{a.pose_error:g}" if a.pose_error else "") + (f"+every{a.every}" if a.every > 1 else "")
 print(f"{name:32s} n {a.n}  collision {100 * hit.float().mean():5.1f} %  goal {100 * done.float().mean():5.1f} %  neither {100 * (~hit & ~done).float().mean():5.1f} %  median time {when.nanmedian():.1f} s")
 if a.out:
     np.savez(a.out, hit=hit.numpy(), done=done.numpy(), when=when.numpy(), nearest=nearest.numpy())
