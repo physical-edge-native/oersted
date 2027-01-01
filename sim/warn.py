@@ -65,9 +65,9 @@ class Seen:
         return torch.where(stands & (arrived > 0.1), arrived, torch.tensor(0.0))     # s that somebody has stood at the thing here, 0 if nobody
 
 
-def constant_velocity(now, before, R=6):
+def constant_velocity(now, before, R=6, most=None):
     """Every patch with something in it is moved on with the shift (up to R cells, 0.6 m, in 0.52 s) that maps the earlier picture of its
-    surroundings (0.9 m) best on the present one."""
+    surroundings (0.9 m) best on the present one. most: cells, nothing is moved farther than that along x or y."""
     n = len(now)
     a = now.reshape(n, 1, w.NY, w.NX)
     b = torch.nn.functional.pad(before.reshape(n, 1, w.NY, w.NX), (R, R, R, R))
@@ -84,7 +84,8 @@ def constant_velocity(now, before, R=6):
     out = []
     for h in HORIZONS:
         f = h / (BACK[0] * P.DT)
-        jx, jy = (ix + (sx[..., None] * f).round()).long(), (iy + (sy[..., None] * f).round()).long()
+        mx, my = ((s[..., None] * f).round().clamp(-(most or 99), most or 99) for s in (sx, sy))
+        jx, jy = (ix + mx).long(), (iy + my).long()
         ok = (jx >= 0) & (jx < w.NX) & (jy >= 0) & (jy < w.NY)
         to = (jy.clamp(0, w.NY - 1) * w.NX + jx.clamp(0, w.NX - 1)).reshape(n, -1)
         out.append(torch.zeros(n, w.NX * w.NY).scatter_reduce_(1, to, (occ * ok).reshape(n, -1), "amax"))

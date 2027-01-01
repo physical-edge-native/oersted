@@ -75,8 +75,8 @@ def data(a):
 
 def run(a):
     how = {"no prediction": {}, "constant velocity": dict(predict="constant velocity", threshold=0.3)}
-    if a.short:
-        how["constant velocity, short reach"] = dict(predict="constant velocity, short reach", threshold=0.3)
+    for name in a.also:
+        how[name] = dict(predict=name, threshold=0.3)
     for t in a.thresholds:
         how[f"corrected at {t:g}"] = dict(predict=Corrected(a.model), threshold=t)
         if a.alone:
@@ -157,7 +157,7 @@ if __name__ == "__main__":
     p.add_argument("--alone", action="store_true", help="also with the global correction set to zero")
     p.add_argument("--thresholds", type=float, nargs="*", default=[])
     p.add_argument("--rule", action="store_true")
-    p.add_argument("--short", action="store_true", help="G6: constant velocity that looks 3 cells far instead of 6")
+    p.add_argument("--also", nargs="*", default=[], help="G6: 'constant velocity, short reach'; G7: 'constant velocity, at most 1.2 m'")
     p.add_argument("--film", action="store_true")
     p.add_argument("--furniture", action="store_true")
     p.add_argument("--n", type=int, default=250)

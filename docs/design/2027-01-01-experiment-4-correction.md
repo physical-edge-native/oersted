@@ -56,6 +56,8 @@ all four conditions.
   can pass over a whole board's area: the search goes up to 6 cells in 0.52 s, 1.15 m/s. New **G6**: with a search up to 3 cells (0.58 m/s; the film has 0.3 to 0.5) a prediction reaches at most 4 patches far, which stays within
   the boards whose areas touch. Passes if, against 6 cells, contact is at most 3 points more (upper end) and standing at most 0.3 s more, in the furniture room and in the open room with the film's distances, 0.10 m/s, without the rule,
   threshold 0.3, seeds 109 to 112, 1000 episodes per room. If it fails, the fallback is not called neighbours-only, and so not a Structure-Native Model.
+- 2027-01-01, **after G6 had failed** (section 6) and before its own runs: **G7**, a second attempt at the same aim. The search stays at 6 cells, which reads at most 3 patches far, but no thing is moved more than 12 cells (1.2 m, 4 patches) along x
+  or y. Only things faster than 0.6 m/s are cut short, and only at 1.5 and 2 s. Same pass condition as G6, seeds 113 to 116. There will be no third attempt on this question before real recordings exist.
 
 ## 6. Results
 
@@ -107,3 +109,12 @@ Counted again with 10 cm on new seeds 105 to 108, 1000 episodes per room (range 
 | open | 98.0 to 98.7 % | 47.9 to 48.4 % | +49.9 to +50.3 points |
 
 Simulated erg is a disc of known radius that walks a straight line at a constant speed. Arms, legs and turning come with the recording of the real erg.
+
+**G6 fails.** Seeds 109 to 112, 1000 episodes and 247 pushes per room, 0.10 m/s, without the rule:
+
+| room | no prediction | 6 cells | 3 cells | 3 against 6 cells, points | standing |
+|---|---:|---:|---:|---|---:|
+| furniture | 13.4 % | 6.1 % | 6.9 % | +0.8 (-0.8 to +2.4) | -0.01 s |
+| open, the film's distances | 17.8 % | 7.7 % | 9.7 % | +2.0 (+0.4 to +4.0) | -0.01 s |
+
+In the open room the upper end is 4.0 points, 3 were allowed. So the search stays at 6 cells.
