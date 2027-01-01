@@ -29,6 +29,8 @@ pub struct Rooms {
     rooms: Vec<Room>,
     step: u32,
     limit: u32,
+    /// Steps until there is an earlier picture to compare with; they are not counted.
+    back: u32,
     /// board steps, board steps that left a patch over, board steps with a shift too old to use, such patches
     count: [u64; 4],
 }
@@ -56,7 +58,7 @@ pub extern "C" fn boards_new(episodes: usize, step_ms: i32, back: usize, oldest:
         let sent = near.iter().map(|n| n.iter().map(|_| None).collect()).collect();
         Room { boards, near, sent }
     };
-    Box::into_raw(Box::new(Rooms { rooms: (0..episodes).map(|_| room()).collect(), step: 0, limit, count: [0; 4] }))
+    Box::into_raw(Box::new(Rooms { rooms: (0..episodes).map(|_| room()).collect(), step: 0, limit, back: back as u32, count: [0; 4] }))
 }
 
 /// # Safety
@@ -78,11 +80,13 @@ pub unsafe extern "C" fn boards_step(all: *mut Rooms, cells: *const u8, out: *mu
                 }
             }
             let (_, left) = b.search(all.limit);
-            let waiting = b.waiting() as u64;
-            all.count[0] += 1;
-            all.count[1] += (left > 0) as u64;
-            all.count[2] += (waiting > 0) as u64;
-            all.count[3] += waiting;
+            if step >= all.back {
+                let waiting = b.waiting() as u64;
+                all.count[0] += 1;
+                all.count[1] += (left > 0) as u64;
+                all.count[2] += (waiting > 0) as u64;
+                all.count[3] += waiting;
+            }
             for (l, &to) in room.near[a].iter().enumerate() {
                 let mut buffer = vec![0u8; CELLS];
                 let k = b.cells_for(l, &mut buffer);

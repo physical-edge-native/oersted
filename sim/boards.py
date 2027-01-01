@@ -47,7 +47,7 @@ class OnBoards:
         return [ahead[:, h] for h in range(4)]
 
     def counted(self):
-        """Board steps; those that left a patch over; those with a patch whose shift was too old; such patches."""
+        """Board steps, without the first five, in which there is no earlier picture; those that left a patch over; those with a patch whose shift was too old; such patches."""
         n = np.zeros(4, np.uint64)
         self.c.boards_count(self.h, n.ctypes.data)
         return [int(x) for x in n]

@@ -50,7 +50,7 @@ class Boards(unittest.TestCase):
         for _ in range(30):
             b.maps([torch.rand(1, w.NX * w.NY, generator=g)], None)
         n = b.counted()
-        self.assertEqual(n[0], 6 * 19)
+        self.assertEqual(n[0], 6 * 14)
         self.assertGreater(n[1], 60)
         self.assertGreater(n[3], 0)
 
