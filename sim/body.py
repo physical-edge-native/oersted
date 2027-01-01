@@ -61,6 +61,7 @@ class Bodies:
         side = np.clip(0.5 * off, -SIDE, SIDE)
         turn = np.clip(-1.0 * yaw, -TURN, TURN)
         commands = np.stack([v, side, turn], -1) * (v > 0.02)[:, None]
+        self.side = torch.tensor(commands[:, 1], dtype=torch.float32)
         todo = int(round(self.time / B.DT)) - self.steps
         self.steps += todo
         for i, e in enumerate(self.env):

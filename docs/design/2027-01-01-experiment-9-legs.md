@@ -1,6 +1,6 @@
 # Experiment 9: erg as the distance sensors see it
 
-Date: 2027-01-01. Status: trials only; the closed loop and the pass conditions come next. Written by an AI assistant (Claude Code). Simulated.
+Date: 2027-01-01. Status: sections 1 to 3 were written before the counted runs; section 4 is filled in after them. Written by an AI assistant (Claude Code). Simulated.
 
 ## 1. The question
 
@@ -37,3 +37,23 @@ These are the best settings on the same episodes on which they were chosen, so t
 The real erg's speed is not known. It has to be measured before filming, and the setting made from it.
 
 **A light tube of paper on erg's back** (5 cm radius, 10 cm high; or 6 and 15 cm) as a target for the sensors was tried too: 91.4 to 93.1 %. It gains next to nothing once the commanded speed is used, so erg stays as it is.
+
+## 3. Hypotheses and pass conditions
+
+`correct.Told`: the statements above, and erg's place moved on with the speed it was told, forward and to the side. In the closed loop (56 episodes, seeds 85 to 87) the sideways command had to be used too: erg is steered by the place found, and without it the place was known only
+77 to 96 % of the time. Assumed there: erg walks 0.88, 0.96 or 1.04 of what it is told; known 74 to 82, 91 to 96 and 94 to 98 %. **Set to 1.0.** The place found lies 1.5 cm too near to the far wall in all of them; left as it is.
+
+erg's walking body, seven sensors, 0.10 m/s, film's distances. Seeds 171 to 174.
+
+| | Hypothesis | Passes if |
+|---|---|---|
+| L1 | erg's real shape is found | place known within 5 cm in at least 90 % of the time and within 8 cm in at least 98 %, furniture room, 500 episodes, a zone reports erg from 10 % of its rays; the same for 3 % and 25 %, 200 episodes each |
+| L2 | The global model helps (G4 again) | at least 10 points more of the time within 5 cm than with the own and the neighbours' statements; all are told erg's speed; 200 episodes of walking |
+| L3 | erg does not stand for itself | empty room, 100 episodes: no stop |
+| L4 | It is as safe as with the disc | contact against the same episodes with the disc at most 3 points more (upper end), without the waiting rule, 500 episodes |
+
+With a wrong assumption (0.8), and with the waiting rule, the figures are reported beside it. **Until real figures exist, the share of rays and erg's speed are assumptions.** 8 cm is allowed because the real shape reaches 3 to 4 cm less far than the disc that is left out of the map.
+
+## 4. Results
+
+To be filled in.

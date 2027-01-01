@@ -75,3 +75,80 @@ class Looks:
                     if near:
                         out[e, j, z * w.SUB:z * w.SUB + w.SUB] = min(near)
         return torch.tensor(out, dtype=torch.float32)
+
+
+def places(n, seed, share, furniture, assumed=1.0):
+    """Who knows where erg is, its real shape seen: with the global model, with the own and the neighbours' statements, alone. All are told erg's
+    speed. Every board keeps its own belief. -> {name: share of the time within 5 cm, per episode}"""
+    import body
+    import correct
+    import person as P
+    import walk
+    w.SENSORS = walk.SIX + [walk.SEVENTH]
+    wd = P.Person(n, seed, around=True, film=True, furniture=furniture)
+    b = body.Bodies(wd.erg, seed)
+    wd.looks, boards = Looks(b, share), len(w.SENSORS)
+    links = torch.eye(boards)
+    for i, j in ((0, 1), (1, 2), (3, 4), (4, 5), (0, 3), (1, 4), (2, 5), (0, 4), (1, 3), (1, 5), (2, 4), (0, 6), (3, 6)):
+        links[i, j] = links[j, i] = 1
+    how = {"with the global model": torch.ones(boards, boards), "own and neighbours": links, "alone": torch.eye(boards)}
+    begin = wd.erg + 0.02 * torch.randn(n, 2, generator=torch.Generator().manual_seed(seed))
+    at = {k: begin[:, None].expand(-1, boards, -1).clone() for k in how}
+    v, good = {k: torch.zeros(n, boards, 2) for k in how}, {k: [] for k in how}
+    for k in range(int(P.LENGTH / P.DT)):
+        frame = wd._ranges()
+        told = 0.10 if wd.t >= P.WARM and not 110 < k < 135 else 0.0                # walks, waits 1.6 s, walks on
+        for name, hears in how.items():
+            W, y = correct.statements(frame, at[name])
+            A, g = torch.einsum("bc,ncij->nbij", hears, W), torch.einsum("bc,nci->nbi", hears, y + torch.einsum("nbij,nbj->nbi", W, at[name]))
+            g = g - torch.einsum("nbij,nbj->nbi", A, at[name])                       # statements about places, each turned to the hearer's own
+            fix = torch.linalg.solve(A + 300.0 * torch.eye(2), g)
+            at[name] = at[name] + 0.03 * fix
+            v[name] = (v[name] + 0.0005 / 0.065 * fix).clamp(-0.16, 0.16) * 0.98
+            if wd.t >= P.WARM:
+                good[name].append((at[name] - wd.erg[:, None]).norm(dim=-1) < 0.05)
+            at[name] = at[name] + (v[name] - torch.tensor([assumed * told, 0.0])) * P.DT
+        wd.erg = b.step(torch.full((n,), told), wd.erg, wd.y, P.DT)
+        wd.t += P.DT
+    return {k: torch.stack(g).float().mean((0, 2)).numpy() for k, g in good.items()}
+
+
+def main():
+    """Experiment 9."""
+    import argparse
+
+    import body
+    import correct
+    import walk
+    p = argparse.ArgumentParser()
+    p.add_argument("what", choices=["places", "walk"])
+    p.add_argument("out", nargs="?")
+    p.add_argument("--seed", type=int, default=1)
+    p.add_argument("--n", type=int, default=125)
+    p.add_argument("--share", type=float, default=0.1, help="of a zone's rays that have to meet erg")
+    p.add_argument("--assumed", type=float, default=1.0, help="how much of its commanded speed erg is thought to walk")
+    p.add_argument("--furniture", action="store_true")
+    p.add_argument("--empty", action="store_true")
+    p.add_argument("--plain", action="store_true")
+    a = p.parse_args()
+    torch.set_num_threads(1)
+    torch.set_grad_enabled(False)
+    if a.what == "places":
+        out = places(a.n, a.seed, a.share, a.furniture, a.assumed)
+        print(", ".join(f"{k}: {100 * v.mean():.1f} %" for k, v in out.items()), flush=True)
+    else:
+        out, told = {}, lambda place, seed: correct.Told(place, seed, a.assumed)
+        for name, kw in {"a disc": dict(finder=correct.Finder), "its shape": dict(finder=told, looks=lambda b: Looks(b, a.share))}.items():
+            r, wd = walk.run("the same at 0.10 m/s" if a.plain else "rule, at 0.10 m/s", a.n, a.seed, True, predict="constant velocity, at most 1.2 m", threshold=0.3, furniture=a.furniture, empty=a.empty,
+                             seventh_at=walk.SEVENTH, body=body.Bodies, **kw)
+            out.update({f"{name}:{k}": v.numpy() for k, v in r.items()})
+            into = wd.moves & (wd.along == 0)
+            print(f"{name}: contact {100 * r['hit'][into].float().mean():.1f} % of {int(into.sum())}, other {int(r['hit'][~into].sum())}, stood {r['stood'][~into].mean():.2f} s, way {r['walked'][~into].mean():.2f} m, "
+                  f"known {100 * r['known'].mean():.1f} %, within 8 cm {100 * r['near'].mean():.1f} %, fell {int(r['fell'].sum())}", flush=True)
+        out.update(moves=wd.moves.numpy(), along=wd.along.numpy(), passes=wd.passes.numpy(), push=wd.push.numpy())
+    if a.out:
+        np.savez_compressed(a.out, **out)
+
+
+if __name__ == "__main__":
+    main()
