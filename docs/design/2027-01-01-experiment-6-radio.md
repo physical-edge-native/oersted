@@ -1,6 +1,6 @@
 # Experiment 6: lost radio messages
 
-Date: 2027-01-01. Status: sections 1 to 3 were written before the counted runs; the cases without the rule are still missing. Written by an AI assistant (Claude Code). Simulated.
+Date: 2027-01-01. Status: sections 1 to 3 were written before the counted runs. Written by an AI assistant (Claude Code). Simulated.
 
 ## 1. What is known about the radio
 
@@ -57,4 +57,15 @@ With the waiting rule, 500 episodes and 117 pushes into erg's way per case. Diff
 - With 20 % lost one by one erg stands *less*. That is not a gain: the boards notice less, so the rule holds erg back less often.
 - With 20 % lost in bursts erg's place is known only 87.5 % of the time, under the 95 % asked for in experiment 5. That is the first thing to suffer.
 
-The cases without the rule, which show more, are still being counted.
+**Without the rule**, the same episodes:
+
+| lost | contact | against nothing lost, points | standing where nothing came | place known within 5 cm |
+|---|---:|---|---:|---:|
+| nothing | 6.8 % | - | 1.52 s | 98.1 % |
+| 1 % | 6.0 % | -0.9 (-2.6 to 0.0) | 1.50 s | 97.9 % |
+| 5 % | 4.3 % | -2.6 (-6.0 to +0.9) | 1.44 s | 97.4 % |
+| 20 % | 5.1 % | -1.7 (-5.1 to +1.7) | 1.32 s | 95.4 % |
+| 5 %, 5 in a row | 4.3 % | -2.6 (-6.0 to 0.0) | 1.48 s | 95.4 % |
+| 20 %, 5 in a row | 4.3 % | -2.6 (-6.8 to +0.9) | 1.56 s | 88.2 % |
+
+No case has more contacts. That all have fewer is 5 to 8 pushes out of 117 and may be chance; part of it is that erg stops when it hears nothing. **The chain bears far more loss than dyne's records show**; the first thing to suffer is erg's place, under bursts.
