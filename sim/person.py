@@ -33,6 +33,7 @@ class Person(w.World):
         self.goal = torch.stack([torch.full((n,), 0.6), self.y], -1)
         if film:
             self.y = torch.full((n,), 0.7)
+            self.erg, self.goal = torch.stack([self.erg[:, 0], self.y], -1), torch.stack([self.goal[:, 0], self.y], -1)
         side = torch.where(w.H - self.y > self.y, 1.0, -1.0)     # the side of the way with more room
         room = torch.where(side > 0, w.H - self.y, self.y)
         self.side = side

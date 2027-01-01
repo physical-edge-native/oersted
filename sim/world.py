@@ -153,6 +153,7 @@ class World:
         pos, th, r, nothing = self._ranges()
         where = self.erg if believed is None else believed
         own = self._erg_itself(pos, th, r, where)
+        pos0, th0, r0, nothing0 = pos, th, r, nothing            # kept: the names are used again for sensors that stand higher
         s = (torch.arange(int(RANGE / 0.05)) + 0.5) * 0.05
         # the free stretch of a zone: its middle and its two quarters, as a zone is a cone
         ev = torch.zeros(self.n, NX * NY)
@@ -183,6 +184,7 @@ class World:
         self.seen_at = torch.where(seen, torch.tensor(self.t), self.seen_at)
         under = (CELLS - where[:, None]).norm(dim=-1) < ERG_R + 0.1
         self.logodds = torch.where(under, torch.tensor(0.0), self.logodds)
+        return pos0, th0, r0, nothing0                           # the readings themselves, for finding erg (pose.py)
 
     @staticmethod
     def _erg_itself(pos, th, r, where):
