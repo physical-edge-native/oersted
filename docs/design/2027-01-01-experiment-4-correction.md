@@ -66,6 +66,8 @@ all four conditions.
   pictures 5 steps apart, cells and shifts of a neighbour one step old, no shift older than 3 steps used, a search of at most 700 or 300 rows per board and step. The sensors keep their 15.4 pictures per second. Passes if, against constant velocity
   at most 1.2 m computed in full for every picture, contact is at most 3 points more (upper end) and standing at most 0.3 s more, furniture room and open room, 0.10 m/s, without the rule, seeds 181 to 184, 1000 episodes per room; each limit on its own.
   Tried before: 12 episodes.
+  Seen in a test while the runs were waiting: a thing that is about to cross from one board's area into another's is at times expected by neither for a step or two, because the two use shifts of different steps (2 or 3 cells) and each only
+  says what lands in its own area. The runs include this.
 
 ## 6. Results
 
