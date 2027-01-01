@@ -118,3 +118,13 @@ Simulated erg is a disc of known radius that walks a straight line at a constant
 | open, the film's distances | 17.8 % | 7.7 % | 9.7 % | +2.0 (+0.4 to +4.0) | -0.01 s |
 
 In the open room the upper end is 4.0 points, 3 were allowed. So the search stays at 6 cells.
+
+**dyne's plan for the fallback** (dyne branch `603-sums-in-a-graph`, e437d16, not merged; `sim/graph.py`, `sim/devices-fallback.yaml`). Only boards whose areas touch have a link, corners included, and each has one with the PC, which holds the global model and
+no part. The areas are 5, 4 and 5 patches wide and 5 and 4 deep; dyne chose areas of other shapes when left free, and then boards at opposite ends had to talk.
+
+| a thing is moved at most | reach | dyne's kind | neighbours only | between the boards, computed |
+|---|---:|---|---|---:|
+| 1.2 m | 4 patches | `structure_native` | yes | 65 kB/s |
+| 2.3 m (as first simulated) | 8 patches | `distributed` | no | 125 kB/s |
+
+At 15.4 steps/s, without the sensors' evidence. To and from the global model: 1.8 kB/s. dyne also plans for the loss of each device. Without one of the two boards in the middle the two ends have to talk to each other, and the plan is then `distributed`.
