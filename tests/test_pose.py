@@ -31,15 +31,16 @@ class Pose(unittest.TestCase):
         self.assertLess(d, 1e-4)
         self.assertLess(turn, 1e-4)
 
-    def test_the_correction_points_to_erg(self):
-        wd = w.World(60, 22)
-        wd.erg = torch.tensor([[2.0, 1.3]]).expand(60, 2)     # at the entrance the sensors see it in a third of the episodes only
-        frame = wd.sense()
-        wrong = wd.erg + torch.tensor([0.06, 0.0])
-        c, ok = pose.correction(frame, wrong)
-        self.assertGreater(ok.float().mean().item(), 0.5)
-        before, after = (wrong - wd.erg)[ok].norm(dim=-1), (wrong + c - wd.erg)[ok].norm(dim=-1)
-        self.assertLess(after.median().item(), 0.7 * before.median().item())
+    def test_one_correction_is_strong_across_the_room_and_weak_along_it(self):
+        # all six sensors look across the room, from the long walls
+        for offset, left in (((0.0, 0.06), 0.5), ((0.06, 0.0), 0.8)):
+            wd = w.World(60, 22)
+            wd.erg = torch.tensor([[2.0, 1.3]]).expand(60, 2)
+            wrong = wd.erg + torch.tensor(offset)
+            c, ok = pose.correction(wd.sense(), wrong)
+            self.assertGreater(ok.float().mean().item(), 0.9)
+            after = (wrong + c - wd.erg)[ok].norm(dim=-1).median().item()
+            self.assertLess(after, left * 0.06)
 
     def test_both_is_closer_than_reckoning_alone(self):
         self.assertLess(walk("both", 2.0)[0], 0.7 * walk("reckon", 2.0)[0])

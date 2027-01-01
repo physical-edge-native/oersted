@@ -44,3 +44,10 @@ same chain with the true position.
 | P5 | `track` alone is not enough | its heading misses the first line, because erg also stands still and turns on the spot |
 
 If P3 fails, the demo walks in a lane, or the room gets more sensors; both are decided with these numbers.
+
+## Noted while building it (seed 900 and single frames, not counted)
+
+- All six sensors look across the room. One frame corrects an error of 6 cm across the room almost fully, along the room by a quarter to a half.
+  A seventh sensor on a short wall, looking along the room, would help; not part of this experiment.
+- At the entrance (0.35 m from the door side) the sensors see erg in about a third of the starting places only; from 0.7 m on
+  nearly everywhere. The demo's entrance should be placed in front of a sensor.
