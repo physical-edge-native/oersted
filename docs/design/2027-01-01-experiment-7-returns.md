@@ -4,7 +4,7 @@ Date: 2027-01-01. Status: trials only, nothing counted yet; hypotheses follow be
 
 ## 1. What is known about the sensor
 
-- **Data sheet** (VL53L5CX, DS13754), read from search results whose tables were garbled, not from the document itself, so **to be checked**: 90 % of the readings come back up to these distances. 15 readings per second, white target (88 %), middle zones: 3.5 m in
+- **Data sheet** (VL53L5CX, DS13754): **from search results with garbled tables, not read in the document**, until the hands-on day of 2027-01-12 has measured it: 90 % of the readings come back up to these distances. 15 readings per second, white target (88 %), middle zones: 3.5 m in
   the dark, 1.1 m at 5,000 lux. Dark target (17 %), from the table for 30 per second: 2.4 m in the dark, 1.0 m at 5,000 lux. Error at long distances about 5 % in the dark, 8 to 11 % at 5,000 lux.
 - **Measured** (biot, `measured/2026-10-11-vl53l5cx/`, 450 frames, a wall 0.9 m away): 99.8 % of the readings valid; from frame to frame 5 to 10 mm in the zones where nothing moved, under 1 % of the distance.
 - Not known: how far this project's sensors see trousers and cardboard in the room of the film. The recording of 2027-01-12 shows it.
