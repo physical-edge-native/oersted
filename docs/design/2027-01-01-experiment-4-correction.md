@@ -208,6 +208,20 @@ Allowed was an upper end of 3 points. Against no prediction: -8.5 (-10.3 to -6.8
 
 **What follows:** the boards' version is a candidate for the film. It is not chosen: its speed has not been measured on a board (2027-01-12), and the maintainer chooses. Until then the plan stays that the PC computes the prediction.
 
+*Diagnosis: what late cells cost* (decides nothing). Seeds 231 to 238, 2000 episodes and 518 pushes per room, boards with 700 rows:
+
+| neighbours' cells that come too late for their step | open room, contacts | against full, points | furniture room, contacts | against full, points |
+|---|---:|---|---:|---|
+| full computation | 53 | - | 38 | - |
+| 0 % | 54 | +0.2 (-1.0 to +1.4) | 44 | +1.2 (0.0 to +2.5) |
+| 25 % | 58 | +1.0 (+0.2 to +1.9) | 47 | +1.7 (+0.4 to +3.3) |
+| 50 % | 59 | +1.2 (+0.4 to +2.1) | 45 | +1.4 (+0.2 to +2.7) |
+| 100 % | 60 | +1.4 (+0.4 to +2.3) | 47 | +1.7 (+0.6 to +3.1) |
+| one board for the whole room, 4200 rows | 56 | +0.6 (-0.2 to +1.5) | 44 | +1.2 (+0.4 to +2.1) |
+
+From all cells in time to all late is 6 and 3 contacts in 518 pushes, +1.2 (0.0 to +2.3) and +0.6 points (-0.4 to +1.5): at most little. In the furniture room most of the difference to the full computation is there with one board too, so it comes from the solver's shorter
+way of computing and its 10 steps per second, not from the division. Waiting long for neighbours is not worth the time of a step.
+
 **dyne's plan for the fallback** (dyne branch `603-sums-in-a-graph`, e437d16, not merged; `sim/graph.py`, `sim/devices-fallback.yaml`). Only boards whose areas touch have a link, corners included, and each has one with the PC, which holds the global model and
 no part. The areas are 5, 4 and 5 patches wide and 5 and 4 deep; dyne chose areas of other shapes when left free, and then boards at opposite ends had to talk.
 
