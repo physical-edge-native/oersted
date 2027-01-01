@@ -119,6 +119,15 @@ Simulated erg is a disc of known radius that walks a straight line at a constant
 
 In the open room the upper end is 4.0 points, 3 were allowed. So the search stays at 6 cells.
 
+**G7 passes** (the second attempt). Seeds 113 to 116, 1000 episodes and 238 pushes per room, 0.10 m/s, without the rule:
+
+| room | no prediction | not limited | at most 1.2 m | limited against not limited, points | standing |
+|---|---:|---:|---:|---|---:|
+| furniture | 13.9 % | 8.8 % | 8.4 % | -0.4 (-1.3 to 0.0) | +0.01 s |
+| open, the film's distances | 18.5 % | 8.0 % | 8.4 % | +0.4 (-0.8 to +1.7) | 0.00 s |
+
+**The film uses this form.** With G4 passed and dyne's plan below, it may be called a Structure-Native Model: small computations on each board, neighbours only, one global model. It has **no trained part**, and that is said wherever the name is used.
+
 **dyne's plan for the fallback** (dyne branch `603-sums-in-a-graph`, e437d16, not merged; `sim/graph.py`, `sim/devices-fallback.yaml`). Only boards whose areas touch have a link, corners included, and each has one with the PC, which holds the global model and
 no part. The areas are 5, 4 and 5 patches wide and 5 and 4 deep; dyne chose areas of other shapes when left free, and then boards at opposite ends had to talk.
 
