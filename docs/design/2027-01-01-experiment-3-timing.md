@@ -131,6 +131,11 @@ alarm by the warning time of section 2. **False alarm**: erg is told "blocked" f
 
 **The cost of the rule** is reported beside T7: how often, and for how long, erg stops or goes around although nothing would have blocked its path.
 
+**Settled while building it, before any counted run** (seeds 7, 801 and 802 only): the rule has no threshold, so the limit of 20 % false alarms is not
+applied to it; its false alarms are reported as its cost. The person stands where the sensors look, not behind them. Bending is not simulated,
+because it happens in both halves alike and could tell nothing. In about 80 % of the movements the way is blocked less than 1.38 s (erg's stop and the
+distance kept) after the first movement: **for those no method that waits for a movement can be in time**, however good it is.
+
 ## 5. If the sensors see too little: options with equipment at hand
 
 A proposal, not a decision. Nothing is bought.
