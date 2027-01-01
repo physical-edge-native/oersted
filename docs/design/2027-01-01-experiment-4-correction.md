@@ -75,6 +75,9 @@ all four conditions.
   and of the difference in standing at most 0.3 s. Seeds 201 to 216, 250 episodes each, **4000 episodes per room**; no seed of them was used before. Interval: bootstrap over the pushes, 20,000 draws, generator seed 0, percentiles 2.5 and 97.5, compared without
   rounding. All runs are finished before any is scored; nothing is stopped early or added. What comes out stands, and G10 is named with it every time, first. If it passes, the boards are a candidate until a real board's speed is measured on 2027-01-12; then
   the maintainer chooses.
+- 2027-01-01, while G11 was running: G9 to G11 give every board its neighbours' cells one step old, always. The real boards send at the start of a step and wait some milliseconds, so that part of the cells comes in time (remark of the boards' session).
+  So **G11 is the pessimistic case**; it is not changed and not repeated. *Diagnosis, which decides nothing*, after G11, seeds 231 to 238, 2000 episodes per room: how the contacts depend on the share of cells that come too late (0, 25, 50, 100 %), and one board
+  for the whole room with six times the rows.
 
 ## 6. Results
 

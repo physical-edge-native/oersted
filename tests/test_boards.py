@@ -43,6 +43,17 @@ class Boards(unittest.TestCase):
         self.assertGreater(x, 24)                                  # from the first area into the second
         self.assertEqual(b.counted()[1:], [0, 0, 0])
 
+    def test_six_boards_are_one_when_cells_come_in_time(self):
+        g = torch.Generator().manual_seed(3)
+        seen = [torch.nn.functional.avg_pool2d((torch.rand(1, 1, w.NY, w.NX, generator=g) > 0.8).float(), 3, 1, 1).reshape(1, -1) for _ in range(40)]
+        one, six, late = (boards.OnBoards(0xffffffff, **kw) for kw in (dict(whole=True), dict(late=0.0), dict(late=1.0)))
+        same = []
+        for p in seen:
+            a, b, c = (torch.stack(x.maps([p], None)) for x in (one, six, late))
+            self.assertTrue(torch.equal(a, b))
+            same.append(torch.equal(a, c))
+        self.assertFalse(all(same))
+
     def test_a_small_limit_leaves_patches_over(self):
         g, b = torch.Generator().manual_seed(1), boards.OnBoards(50)
         for _ in range(30):

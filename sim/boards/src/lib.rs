@@ -34,6 +34,9 @@ pub struct Rooms {
     limit: u32,
     /// One board for the whole room, to see what the borders do.
     whole: bool,
+    /// Of 1000 messages so many come too late for their step and are used in the next one.
+    late: u32,
+    draw: u64,
     /// Steps until there is an earlier picture to compare with; they are not counted.
     back: u32,
     /// board steps, board steps that left a patch over, board steps with a shift too old to use, such patches
@@ -48,7 +51,7 @@ fn cut(a: Area, room: &[u8]) -> Vec<u8> {
 /// # Safety
 /// The pointer is given back to [`boards_step`] and [`boards_count`] only, and lives until the program ends.
 #[no_mangle]
-pub extern "C" fn boards_new(episodes: usize, step_ms: i32, back: usize, oldest: u32, oldest_shift: u32, limit: u32, whole: bool) -> *mut Rooms {
+pub extern "C" fn boards_new(episodes: usize, step_ms: i32, back: usize, oldest: u32, oldest_shift: u32, limit: u32, whole: bool, late: u32) -> *mut Rooms {
     let n = if whole { 1 } else { 6 };
     let set = Setting { room: (NX, NY), back, step_ms, oldest, oldest_shift };
     let room = || {
@@ -64,7 +67,7 @@ pub extern "C" fn boards_new(episodes: usize, step_ms: i32, back: usize, oldest:
         let sent = near.iter().map(|n| n.iter().map(|_| None).collect()).collect();
         Room { boards, near, sent }
     };
-    Box::into_raw(Box::new(Rooms { rooms: (0..episodes).map(|_| room()).collect(), step: 0, limit, whole, back: back as u32, count: [0; 4] }))
+    Box::into_raw(Box::new(Rooms { rooms: (0..episodes).map(|_| room()).collect(), step: 0, limit, whole, late, draw: 0x9E37_79B9_7F4A_7C15, back: back as u32, count: [0; 4] }))
 }
 
 /// # Safety
@@ -77,14 +80,32 @@ pub unsafe extern "C" fn boards_step(all: *mut Rooms, cells: *const u8, out: *mu
     let step = all.step;
     for (e, room) in all.rooms.iter_mut().enumerate() {
         let mut fresh: Vec<Vec<Sent>> = room.near.iter().map(|x| x.iter().map(|_| None).collect()).collect();
+        // every board's picture first, then the cells to its neighbours, then the search: as the boards do it by the clock
+        for a in 0..room.boards.len() {
+            assert!(room.boards[a].begin(step, &cut(area(a, all.whole), &cells[e * CELLS..(e + 1) * CELLS])));
+        }
+        for a in 0..room.boards.len() {
+            for (l, &to) in room.near[a].iter().enumerate() {
+                let mut buffer = vec![0u8; CELLS];
+                let k = room.boards[a].cells_for(l, &mut buffer);
+                buffer.truncate(k);
+                let back = room.near[to].iter().position(|&x| x == a).unwrap();
+                fresh[to][back] = Some(buffer);
+            }
+        }
         let ahead = &mut out[e * 4 * CELLS..(e + 1) * 4 * CELLS];
         ahead.fill(0);
         for a in 0..room.boards.len() {
             let b = &mut room.boards[a];
-            assert!(b.begin(step, &cut(area(a, all.whole), &cells[e * CELLS..(e + 1) * CELLS])));
-            for (l, s) in room.sent[a].iter().enumerate() {
-                if let Some(c) = s {
-                    assert!(b.take_cells(l, step - 1, c), "a message does not fit");
+            for l in 0..room.near[a].len() {
+                if let Some(c) = &room.sent[a][l] {
+                    b.take_cells(l, step - 1, c); // refused if this step's came in time in the step before: nothing newer then
+                }
+                all.draw ^= all.draw << 13;
+                all.draw ^= all.draw >> 7;
+                all.draw ^= all.draw << 17;
+                if all.draw % 1000 >= all.late as u64 {
+                    assert!(b.take_cells(l, step, fresh[a][l].as_ref().unwrap()), "a message does not fit");
                 }
             }
             let (_, left) = b.search(all.limit);
@@ -94,12 +115,6 @@ pub unsafe extern "C" fn boards_step(all: *mut Rooms, cells: *const u8, out: *mu
                 all.count[1] += (left > 0) as u64;
                 all.count[2] += (waiting > 0) as u64;
                 all.count[3] += waiting;
-            }
-            for (l, &to) in room.near[a].iter().enumerate() {
-                let mut buffer = vec![0u8; CELLS];
-                let k = b.cells_for(l, &mut buffer);
-                let back = room.near[to].iter().position(|&x| x == a).unwrap();
-                fresh[to][back] = Some(buffer[..k].to_vec());
             }
             for (h, &ms) in AHEAD_MS.iter().enumerate() {
                 b.predict(ms, &mut ahead[h * CELLS..(h + 1) * CELLS]); // the larger value stays
