@@ -60,6 +60,7 @@ Simulated, seeds 121 to 124, 1000 episodes and 247 pushes into erg's way per roo
 
 - **B1 passes**: no fall in 2000 episodes.
 - **B2 passes**: 96.1 and 96.6 %, at least 95.6 % on every seed. In 4.4 and 2.6 % of the episodes it was under 80 %.
+  **This holds for a disc of 18 cm radius in the place of erg, not for erg's real shape (experiment 9).**
 - **B3 passes**: at most 5 cm off its line in 96.9 and 98.8 % of the episodes, never more than 6.2 cm.
 - **B4 passes**: -0.4 points (-1.2 to 0.0) and 0.0 points. None of 247 pushes per room does not mean never: up to about 1.2 % would still be likely to show none (95 %).
 - **B5 passes**: no stop in 200 episodes in the empty room (only the 0.13 s in which it starts to walk).

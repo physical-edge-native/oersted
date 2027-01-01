@@ -130,6 +130,7 @@ class World:
         """What sensors that stand higher see above the low things, as _ranges; None without such sensors (see person.py)."""
         return None
 
+    looks = None                # a looks.Looks: erg's shapes instead of a disc
     eyes = None                 # a Eyes, or None: everything up to RANGE comes back, with NOISE
 
     def _ranges(self):
@@ -142,14 +143,17 @@ class World:
         d = torch.stack([th.cos(), th.sin()], -1)                      # (S, k, 2)
         best = torch.full((self.n, len(SENSORS), k), RANGE)
         centres, radii = self.round_things(self.t)
-        centres = torch.cat([centres, self.erg[:, None]], 1)            # erg is seen too
-        radii = torch.cat([radii, torch.tensor([ERG_R])])
+        if self.looks is None:                                          # erg is seen too, as a disc
+            centres = torch.cat([centres, self.erg[:, None]], 1)
+            radii = torch.cat([radii, torch.tensor([ERG_R])])
         m = centres[:, None] - pos[:, None]                            # (n, S, objects, 2)
         along = torch.einsum("nsoc,skc->nsok", m, d)
         h2 = (m ** 2).sum(-1)[..., None] - along ** 2
         hit = along - (radii[:, None] ** 2 - h2).clamp(min=0).sqrt()
         hit = torch.where((h2 < radii[:, None] ** 2) & (hit > 0), hit, torch.tensor(RANGE))
         best, first = torch.minimum(best, hit.min(2).values), hit.min(2).indices
+        if self.looks is not None:
+            best = torch.minimum(best, self.looks.ranges())
         rel = self.box_at(self.t)[:, None, None] - pos[:, None]
         half = torch.tensor(BOX)
         dd = torch.where(d.abs() < 1e-9, torch.tensor(1e-9), d)
