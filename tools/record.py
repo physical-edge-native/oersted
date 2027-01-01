@@ -5,6 +5,7 @@
 
     python tools/record.py ports                                 つながっているマイコンの一覧
     python tools/record.py wall  --ports COM5 COM6 COM7          壁に向けた確認(1 回 20 秒)
+    python tools/record.py distance --ports COM5 COM6 COM7       明るい面と暗い面を、決まった距離で測る(6 か所、1 か所 5 秒)
     python tools/record.py trial --ports COM5 COM6 COM7          動作の記録。途中で止めても、同じコマンドで続きから
     python tools/record.py marks --ports COM5 COM6               床の印に置いた箱の位置の記録(1 か所 5 秒)
     python tools/record.py check                                 記録の確認
@@ -48,8 +49,23 @@ def order(trials, seed):
     return out[:trials]
 
 
+DISTANCES = [(t, mm) for mm in (500, 1500, 2500) for t in ("light", "dark")]
+TARGET = {"light": "**白い紙**をはった面", "dark": "**黒っぽいズボン(布)**をかけた面"}
+
+
+def line(points):
+    """Least squares through (measured with the tape, median of the sensor): factor and offset (mm) that turn a reading into the tape's distance,
+    and the largest error that is left, as a share of the distance."""
+    n, mx, my = len(points), sum(y for _, y in points) / len(points), sum(x for x, _ in points) / len(points)
+    var = sum((y - mx) ** 2 for _, y in points)
+    factor = sum((y - mx) * (x - my) for x, y in points) / var if n > 1 and var > 0 else my / mx
+    offset = my - factor * mx
+    return factor, offset, max(abs(factor * y + offset - x) / x for x, y in points)
+
+
 class Fake:
     """Answers as the boards' program does: a wall 2 m away, a box that leaves halfway."""
+    target = None
 
     def __init__(self, name, speed):
         self.r, self.speed, self.left, self.k, self.lines = random.Random(name), speed, 0, 0, []
@@ -77,7 +93,10 @@ class Fake:
         self.left -= 1
         self.k += 1
         d = [int(self.r.gauss(1000 if z % 8 in (3, 4) and self.k < self.total / 2 else 2000, 8)) for z in range(64)]
-        v = d + [5] * 64 + [6] * 64 + [900] * 64 + [1] * 64 + [2] * 64
+        back = 5
+        if self.target:                                     # 3 % and 10 mm off; dark cloth comes back up to 2 m
+            d, back = [int(self.r.gauss(self.target[1] * 1.03 + 10, 5)) for _ in d], 255 if self.target[0] == "dark" and self.target[1] > 2000 else 5
+        v = d + [back] * 64 + [6] * 64 + [900] * 64 + [1] * 64 + [2] * 64
         if not self.left:
             self.lines.append(f"#DONE frames={self.k}")
         return f"F,{self.k * 65},{self.k - 1},64,40," + ",".join(map(str, v))
@@ -218,6 +237,53 @@ def wall(a):
     sys.exit("同じコマンドで、もう一度。" if bad else 0)
 
 
+def distance(a):
+    """How far off is each sensor, would one factor and one offset mend it, and from how far does dark cloth come back?"""
+    links, out, got = connect(a), Path(a.out), {}
+    out.mkdir(parents=True, exist_ok=True)
+    seconds = a.seconds or 5
+    for k, (target, mm) in enumerate(DISTANCES):
+        while True:
+            text = ask(f"\n[{k + 1}/{len(DISTANCES)}] {TARGET[target].replace('**', '')}を、センサーから {mm / 1000:g} m の所に、まっすぐ向けて置く。"
+                       f"\n  人は横へ離れる。メジャーで測った距離(mm)を入力して Enter({mm} ちょうどなら、そのまま Enter。やめるときは q): ", a)
+            if text == "q":
+                break
+            if text and not (text.isdigit() and 100 <= int(text) <= 4000):
+                print("  mm の数字だけを入力してください(例: 1495)。")
+                continue
+            tape = int(text or mm)
+            for x in links.values() if a.fake else ():
+                x.target = (target, tape)
+            rows, errors = record(links, seconds)
+            why = {n: errors.get(n) or ("" if len(r) >= 0.8 * 15 * seconds else f"フレームが少ない({len(r)})") for n, r in rows.items()}
+            why = {n: w for n, w in why.items() if w}
+            if not why:
+                break
+            print("  記録に失敗しました: " + "、".join(f"{n}: {w}" for n, w in why.items()) + "。もう一度。")
+            if a.fake and a.yes:
+                sys.exit(1)
+        if text == "q":
+            break
+        for n, r in rows.items():
+            save(out / f"distance-{target}-{mm}-tape{tape}-{n}.csv", r)
+            nz = r[0][3]
+            mid = [(x[5 + z], x[5 + nz + z]) for x in r for z in (27, 28, 35, 36)]
+            good = sorted(d for d, s in mid if s in (5, 9) and abs(d - tape) < 0.15 * tape)      # farther off: something behind or before the target
+            share = len(good) / len(mid)
+            got.setdefault(n, []).append((target, tape, good[len(good) // 2] if share >= 0.5 else None, share))
+            print(f"  センサー {n}: " + (f"{good[len(good) // 2]} mm({(good[len(good) // 2] - tape) / tape:+.1%})" if good else "測れない") + f"、測れた割合 {share:.0%}")
+    [x.close() for x in links.values()]
+    print("\nまとめ(統括のセッションに、この表ごと渡してください)")
+    for n, rows in got.items():
+        points = [(tape, d) for target, tape, d, _ in rows if target == "light" and d]
+        dark = [tape for target, tape, _, share in rows if target == "dark" and share >= 0.9]
+        text = "白い面: 測れた距離が足りない"
+        if len(points) >= 2:
+            f, o, left = line(points)
+            text = f"いちばん大きいずれ {max(abs(d - t) / t for t, d in points):.1%}、補正 ×{f:.3f} {o:+.0f} mm のあと {left:.1%}"
+        print(f"センサー {n}: {text}。暗い布が9割以上見えた距離: " + (f"{max(dark)} mm まで" if dark else "なし"))
+
+
 def trial(a):
     plan, out = order(a.trials, a.seed), Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -319,10 +385,10 @@ def main():
     for s in (sys.stdout, sys.stderr):
         s.reconfigure(encoding="utf-8", errors="replace")
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("what", choices=["ports", "wall", "trial", "marks", "check"])
+    p.add_argument("what", choices=["ports", "wall", "distance", "trial", "marks", "check"])
     p.add_argument("--ports", nargs="+")
     p.add_argument("--out", default="recordings/day1")
-    p.add_argument("--trials", type=int, default=60, help="回数(60 まで)")
+    p.add_argument("--trials", type=int, default=40, help="回数(60 まで)")
     p.add_argument("--marks", type=int, default=6, help="床の印の数")
     p.add_argument("--seed", type=int, default=12)
     p.add_argument("--seconds", type=float, default=0)
@@ -332,11 +398,11 @@ def main():
     a = p.parse_args()
     if a.fake and a.out == "recordings/day1":
         a.out = "recordings/practice"                       # 練習を本物に混ぜない
-    if a.what in ("wall", "trial", "marks") and not a.fake and not a.ports:
+    if a.what in ("wall", "distance", "trial", "marks") and not a.fake and not a.ports:
         sys.exit("--ports が要ります。例: --ports COM5 COM6 COM7(番号は python tools/record.py ports で分かります)")
     if a.ports and len(a.ports) > 3:
         sys.exit("センサーは 3 台までです。")
-    {"ports": ports, "wall": wall, "trial": trial, "marks": marks, "check": check}[a.what](a)
+    {"ports": ports, "wall": wall, "distance": distance, "trial": trial, "marks": marks, "check": check}[a.what](a)
 
 
 if __name__ == "__main__":

@@ -27,6 +27,7 @@ class Recorder(unittest.TestCase):
         self.assertEqual(sum(k in record.MOVES for k, _ in plan), 30)
         self.assertEqual(plan[:20], record.order(20, 12))
         self.assertNotEqual(plan, record.order(60, 13))
+        self.assertEqual({k for k, _ in plan[:40]}, set(record.KINDS))        # what is asked for on the day
         # a day cut short after half of the trials still has of everything
         self.assertGreaterEqual(min(sum(k == kind for k, _ in plan[:30]) for kind in ("push-across", "push-short", "push-along", "touch", "pass")), 2)
 
@@ -55,6 +56,24 @@ class Recorder(unittest.TestCase):
         r = run(self.out, "wall", "--seconds", "2", "--ports", "X", answers="2000\n")
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertIn("よい", r.stdout)
+
+    def test_distance_finds_the_error_and_how_far_dark_cloth_is_seen(self):
+        r = run(self.out, "distance", "--seconds", "2", "--ports", "X", "Y", answers="\n\nabc\n1480\n\n\n\n")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("mm の数字だけ", r.stdout)
+        last = [x for x in r.stdout.splitlines() if x.startswith("センサー B: いちばん")]
+        self.assertEqual(len(last), 1, r.stdout)
+        self.assertIn("補正 ×0.97", last[0])
+        self.assertIn("のあと 0.", last[0])
+        self.assertIn("1500 mm まで", last[0])
+        self.assertEqual(len(list(self.out.glob("distance-*.csv"))), 12)
+        self.assertEqual(len(list(self.out.glob("distance-light-1500-tape1480-*.csv"))), 2)
+
+    def test_line(self):
+        f, o, left = record.line([(500, 525), (1500, 1545), (2500, 2565)])      # 1.02 x tape + 15
+        self.assertAlmostEqual(f, 1 / 1.02)
+        self.assertAlmostEqual(o, -15 / 1.02)
+        self.assertLess(left, 1e-9)
 
     def test_marks(self):
         r = run(self.out, "marks", "--marks", "2", "--seconds", "2", "--ports", "X", "Y", "--yes")
