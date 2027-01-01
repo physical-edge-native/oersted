@@ -108,6 +108,8 @@ Counted again with 10 cm on new seeds 105 to 108, 1000 episodes per room (range 
 | furniture | 97.7 to 98.7 % | 48.0 to 48.4 % | +49.5 to +50.3 points |
 | open | 98.0 to 98.7 % | 47.9 to 48.4 % | +49.9 to +50.3 points |
 
+**The seventh sensor at (0.35, 0.70) makes erg stand 5 s for the furniture beside it**; it has been moved to (0.35, 1.35) since (experiment 5, section 1).
+
 Simulated erg is a disc of known radius that walks a straight line at a constant speed. Arms, legs and turning come with the recording of the real erg.
 
 **G6 fails.** Seeds 109 to 112, 1000 episodes and 247 pushes per room, 0.10 m/s, without the rule:
