@@ -246,7 +246,7 @@ Recommended order: try tilting on day 1; then the inertial sensor; the camera on
 ## 6. Results, closed loop (2027-01-01)
 
 Simulation only: two dimensions, erg a disc on a straight line that slows or stops but does not go around. 1000 episodes per case. "Contact": share of the pushes into erg's way.
-The other places for the sensors (E5) are still being counted.
+The other places for the sensors (E5) are in section 8.
 
 ### Rules and speeds, things from 0.5 m at 0.3 to 1.0 m/s (seeds 81 to 84, 234 pushes), without and with a prediction
 
@@ -362,3 +362,21 @@ less than 1.38 s before.
 The small model for the boards misses 97.4 %, 8.7 points more than the large one (+5.7 to +11.8). It is not usable as trained.
 
 **How often to predict hardly matters here; what is predicted does.** Period 0.1 or 0.2 s makes no measurable difference. The trained models miss as much as simply looking at where things are now, or more.
+
+## 8. Results, other places for the sensors (E5)
+
+Simulated, seeds 81 to 84, 1000 episodes and 234 pushes into erg's way per case, erg at **0.15 m/s**, with the rule. Each row against all six sensors level, which gives 25.2 % contact with things from 0.5 m and 33.8 % at the film's distances.
+
+| places | things from 0.5 m: contact, points | standing | film's distances: contact, points | standing |
+|---|---|---:|---|---:|
+| every second one at 50 cm | -4.3 (-9.0 to +0.4) | +0.25 s | -5.6 (-10.7 to -0.4) | +0.41 s |
+| all at 50 cm | -7.3 (-12.8 to -1.7) | +0.34 s | -1.3 (-6.8 to +3.8) | +0.28 s |
+| a seventh on the short wall | -13.7 (-18.8 to -8.5) | +1.26 s | -3.0 (-9.0 to +3.0) | +0.62 s |
+| the seventh, and every second one at 50 cm | -14.1 (-19.7 to -9.0) | +1.47 s | -6.4 (-12.4 to -0.4) | +0.72 s |
+
+**E5 is not shown**: it holds at the film's distances by a hair and not in the other scene. Every change also makes erg stand longer, all intervals beyond 0, and nothing here tells seeing better from standing more.
+
+- **The sensors stay level.** Raising them has no gain that holds in both scenes.
+- **The seventh sensor is not justified by fewer contacts** at the film's distances. It is justified by erg's position (experiment 2).
+- Without the rule no arrangement changes the contacts at the film's distances by more than 1.3 points.
+- Not measured: these arrangements at the film's 0.10 m/s, and what raising does to finding erg.
