@@ -15,6 +15,7 @@ DT = 0.065                  # s, the measured time between frames (15.4 per seco
 LEG, CHAIR_LEG, CHAIR = 0.05, 0.02, 0.20        # radii; half the side of the chair
 WARM, LENGTH = 3.0, 14.0    # s before erg starts to walk; s in all
 SPEED = 0.15
+BODY = 0.14                 # radius of a person's body above the knees
 AWAY = 9.0                  # where things are that an episode does not have
 
 
@@ -60,6 +61,30 @@ class Person(w.World):
         self.to = torch.stack([self.along, -side * into], -1)    # the direction of a push
         self.stand = (self.thing - self.to * torch.where(into > 0, 0.33, 0.38)[:, None]).clamp(min=0.08)
         self.at = None                                           # erg's place along x, where it does not simply walk on
+
+    raised = ()                 # numbers of the sensors that stand 50 cm high and look level, over a box of 30 cm
+
+    def _ranges(self):
+        pos, th, r, nothing = super()._ranges()
+        for k in self.raised:                                    # their lower rows reach a box only from 0.5 m on
+            near = r[:, k] < 0.5
+            r[:, k] = torch.where(near, torch.tensor(0.02), r[:, k])
+            nothing[:, k] |= near
+        return pos, th, r, nothing
+
+    def _above(self):
+        if not self.raised:
+            return None
+        pos = torch.tensor([w.SENSORS[k][:2] for k in self.raised])
+        yaw = torch.deg2rad(torch.tensor([float(w.SENSORS[k][2]) for k in self.raised]))
+        th = yaw[:, None] + ((torch.arange(w.ZONES) + 0.5) / w.ZONES - 0.5) * w.FOV
+        d = torch.stack([th.cos(), th.sin()], -1)
+        m = self.body_at(self.t)[0][:, None] - pos               # (n, sensors, 2)
+        along = torch.einsum("nsc,szc->nsz", m, d)
+        h2 = (m ** 2).sum(-1)[..., None] - along ** 2
+        hit = (h2 < BODY ** 2) & (along > 0)
+        r = torch.where(hit, along - (BODY ** 2 - h2).clamp(min=0).sqrt(), torch.tensor(w.RANGE))
+        return pos, th, (r + w.NOISE * torch.randn(r.shape, generator=self.g)).clamp(0.02, w.RANGE), ~hit | (r >= w.RANGE)
 
     def shift(self, t):
         """How far the thing has been moved at time t."""

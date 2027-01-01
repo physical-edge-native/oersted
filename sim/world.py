@@ -107,6 +107,10 @@ class World:
         q = ((self.erg - self.box_at(t)).abs() - torch.tensor(BOX)).clamp(min=0).norm(dim=-1)
         return torch.minimum(d, q) - ERG_R
 
+    def _above(self):
+        """What sensors that stand higher see above the low things, as _ranges; None without such sensors (see person.py)."""
+        return None
+
     def _ranges(self):
         """What the sensors see: (n, sensors, zones), RANGE where nothing is hit; the shortest of SUB rays per zone."""
         pos = torch.tensor([s[:2] for s in SENSORS])
@@ -161,6 +165,16 @@ class World:
             hit = ((s - r[..., None] - 0.05).abs() < 0.05) & inside & ~nothing[..., None]
             ev.index_add_(1, cell, free.reshape(self.n, -1).float())
             hitn.index_add_(1, cell, hit.reshape(self.n, -1).float())
+        above = self._above()
+        if above is not None:                                    # hits only: free above a box says nothing about the floor
+            pos, th, r, nothing = above
+            for q in (-0.33, 0.0, 0.33):
+                a = th + q * FOV / ZONES
+                p = pos[:, None, None] + s[:, None] * torch.stack([a.cos(), a.sin()], -1)[:, :, None]
+                ix, iy = (p[..., 0] / CELL).floor().long(), (p[..., 1] / CELL).floor().long()
+                inside = (ix >= 0) & (ix < NX) & (iy >= 0) & (iy < NY)
+                hit = ((s - r[..., None] - 0.05).abs() < 0.05) & inside & ~nothing[..., None]
+                hitn.index_add_(1, (iy.clamp(0, NY - 1) * NX + ix.clamp(0, NX - 1)).reshape(-1), hit.reshape(self.n, -1).float())
         seen = (ev + hitn) > 0
         step = torch.where(hitn > 0, L_HIT, torch.where(ev > 0, L_FREE, 0.0))
         self.logodds = (torch.where(seen, self.logodds, self.logodds * KEEP) + step).clamp(-L_MAX, L_MAX)

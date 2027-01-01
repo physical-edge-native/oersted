@@ -1,6 +1,6 @@
 """Experiment 3, closed loop along erg's way: what the rules give and what they cost.
 
-    python sim/walk.py --n 250 --seed S [--film] [--out FILE.npz]
+    python sim/walk.py --n 250 --seed S [--film] [--layouts] [--out FILE.npz]
 
 erg walks along its line and may slow down or stop; it does not go around. It sees only what the room's devices see, 4 frames (0.26 s)
 old. All policies meet the same episodes. Written by an AI assistant (Claude Code), 2027-01-01.
@@ -16,6 +16,7 @@ import world as w
 
 OLD = 4                     # frames between a sensor's frame and erg acting on it
 HALF = 0.20 + w.ERG_R       # from a thing's middle to erg's middle where its track begins
+SIX = list(w.SENSORS)
 POLICIES = {
     # name: (walking speed, stops for what is in its way, rule, distance kept before a track)
     "walks on": (0.15, False, None, 0.0),
@@ -41,9 +42,22 @@ def standing(seen, dwell, y):
     return torch.where(close, x, torch.tensor(float("nan"))), behind
 
 
-def run(name, n, seed, film):
+LAYOUTS = {                 # only sensors at hand: seven
+    "level": ((), False),
+    "every second one at 50 cm": ((0, 2, 4), False),
+    "all at 50 cm": (tuple(range(6)), False),
+    "a seventh on the short wall, along erg's way": ((), True),
+    "the seventh, and every second one at 50 cm": ((0, 2, 4), True),
+}
+SEVENTH = (0.35, 1.35, 0)
+
+
+def run(name, n, seed, film, layout="level"):
     speed, stops, rule, keep = POLICIES[name]
+    raised, seventh = LAYOUTS[layout]
+    w.SENSORS = SIX + [SEVENTH] * seventh
     wd, seen, views = P.Person(n, seed, around=True, film=film), W.Seen(n), []
+    wd.raised = raised
     x, v = torch.full((n,), 3.6), torch.zeros(n)
     hit, stood, slow = torch.zeros(n, dtype=torch.bool), torch.zeros(n), torch.zeros(n)
     hit_speed = torch.zeros(n)
@@ -81,17 +95,20 @@ def main():
     p = argparse.ArgumentParser()
     p.add_argument("--n", type=int, default=250)
     p.add_argument("--seed", type=int, default=1)
+    p.add_argument("--layouts", action="store_true", help="two policies with every placing of the sensors")
     p.add_argument("--film", action="store_true", help="the distances and speeds proposed for the film (person.py)")
     p.add_argument("--out")
     a = p.parse_args()
     torch.set_num_threads(1)
     torch.set_grad_enabled(False)
     out = {}
-    for name in POLICIES:
-        r, wd = run(name, a.n, a.seed, a.film)
+    runs = [(p_, l) for l in LAYOUTS for p_ in ("stops for what is in its way", "rule: waits before the track")] if a.layouts else [(p_, "level") for p_ in POLICIES]
+    for policy, layout in runs:
+        r, wd = run(policy, a.n, a.seed, a.film, layout)
+        name = f"{policy} / {layout}" if a.layouts else policy
         out.update({f"{name}:{k}": v.numpy() for k, v in r.items()})
         into = wd.moves & (wd.along == 0)
-        print(f"{name:45s} contact {100 * r['hit'].float().mean():5.1f} % (pushed into the way: {100 * r['hit'][into].float().mean():5.1f} %), stood {r['stood'][~into].mean():.1f} s where nothing came, walked {r['walked'].mean():.2f} m", flush=True)
+        print(f"{name:45s}  contact {100 * r['hit'].float().mean():5.1f} % (pushed into the way: {100 * r['hit'][into].float().mean():5.1f} %), stood {r['stood'][~into].mean():.1f} s where nothing came, walked {r['walked'].mean():.2f} m", flush=True)
     out.update(moves=wd.moves.numpy(), along=wd.along.numpy(), passes=wd.passes.numpy(), push=wd.push.numpy())
     if a.out:
         np.savez_compressed(a.out, **out)
