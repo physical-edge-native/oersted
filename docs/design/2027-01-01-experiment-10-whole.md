@@ -1,6 +1,6 @@
 # Experiment 10: everything together
 
-Date: 2027-01-01. Status: written before the counted runs (section 3 is filled in after them). Written by an AI assistant (Claude Code). Simulated; nothing of it has run on a board or on the real erg.
+Date: 2027-01-01. Status: counted; sections 1 and 2 were written before the runs. Written by an AI assistant (Claude Code). Simulated; nothing of it has run on a board or on the real erg.
 
 ## 1. What comes together
 
@@ -31,4 +31,25 @@ Beside it, without a condition: the boards with nothing lost; and 20 % lost, 5 i
 
 ## 3. Results
 
-To be filled in.
+1000 episodes and 277 pushes into erg's way per case. Standing is counted where nothing came into the way; differences are paired, against "on the PC, nothing lost", with 95 % intervals.
+
+| with the waiting rule (the film) | contacts | standing | against the reference | place within 5 / 8 cm | farthest off its line |
+|---|---:|---:|---|---:|---:|
+| on the PC, nothing lost (reference) | 0 | 2.66 s | - | 91.4 / 99.8 % | 4.1 cm |
+| on the boards, nothing lost | 0 | 2.61 s | -0.05 s (-0.09 to 0.00) | 91.4 / 99.8 % | 4.1 cm |
+| **all at once** | 0 | 2.43 s | -0.23 s (-0.33 to -0.13) | 94.8 / 99.9 % | 4.3 cm |
+| all at once, 5 lost in a row | 0 | 3.15 s | +0.49 s (+0.33 to +0.65) | 90.5 / 98.9 % | 5.3 cm |
+
+| without the rule | contacts | against the reference, points | standing | place within 5 / 8 cm |
+|---|---:|---|---:|---:|
+| on the PC, nothing lost (reference) | 2 | - | 1.34 s | 92.7 / 99.9 % |
+| on the boards, nothing lost | 3 | +0.4 (0.0 to +1.1) | 1.33 s | 92.6 / 99.9 % |
+| **all at once** | 3 | +0.4 (0.0 to +1.1) | 1.15 s | 95.7 / 99.9 % |
+
+- **W1 passes**: no contact in 277 pushes; the exact upper end is 1.3 %. It does not mean never.
+- **W2 passes**, but says little: the walking body touches something in only 2 or 3 of 277 pushes, so a difference between the cases can hardly show. What the boards' solver and lost messages cost is better seen in experiments 4 and 6, with erg as a point.
+- **W3, W4 and W5 pass**: erg is found, no fall in 7300 episodes of all cases, no stop in the empty room (100 episodes, 0.14 s on average, at most 0.2 s, which is the start).
+- With lost messages erg stands *less*. That is not a gain: the PC hears less of the person, so the rule holds erg back less often (as in experiment 6). That its place is known a little better then was not looked into; it may be because erg stops and starts less often.
+- Lost in bursts is the harder case: half a second more standing, and the place known a little less well.
+
+**What this does not show:** a real sensor, a real board, a real radio, a real erg. The errors and missing returns of the sensors are still missing here, and experiment 7 says that they matter more than lost messages.
