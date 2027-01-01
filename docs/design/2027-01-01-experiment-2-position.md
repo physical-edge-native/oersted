@@ -55,3 +55,26 @@ If P3 fails, the demo walks in a lane, or the room gets more sensors; both are d
   A seventh sensor on a short wall, looking along the room, would help; not part of this experiment.
 - At the entrance (0.35 m from the door side) the sensors see erg in about a third of the starting places only; from 0.7 m on
   nearly everywhere. The demo's entrance should be placed in front of a sensor.
+
+## Candidates for the filmed room
+
+Needed: 5 cm, for two reasons. erg reads the right tokens (first table), and the devices leave erg's own body out of the map: at 5 cm erg never stops for itself, at 8 cm in 20 to 36 % of the
+episodes (`2027-01-01-experiment-3-timing.md`).
+
+Trial, *not the counted experiment*: simulation, 200 episodes with seed 71, a person and a box or chair in the room, erg walks 1.65 m. Share of the time within 5 cm, and the 90th percentile of the error:
+
+| Way | Needs | Error | Kind |
+|---|---|---|---|
+| Distance sensors, six across the room (`track`) | nothing more | 81 to 86 %; 7 to 13 cm; can lose erg (49 to 58 cm at the end) | simulated |
+| **The same and a seventh on the short wall, along erg's line** | the spare sensor and a board | **97 to 98 %; 3 cm** | simulated |
+| Marked start and reckoning (`reckon`) | erg's velocity message | 45 %; 17 cm; with doubled errors 18 %; 33 cm | simulated, from assumed errors |
+| Reckoning corrected by the sensors (`both`, as first written) | both | 75 to 79 %; 7 cm | simulated |
+| Camera above with a printed marker on erg | a camera that looks down on the whole line and something to hold it; neither is known to be at hand | about 1 to 2 cm | *estimate*, not tried |
+
+- **Pick: the seven distance sensors for the position, erg's gyroscope for the heading.** `track` alone finds the heading only from the direction walked (11 degrees at the 90th percentile);
+  reckoning gives 2 to 3 degrees. It uses only what is there, and it is what the demo is about: the room tells erg where it is.
+- `both` as first written is *worse* than tracking alone with seven sensors. The filter trusts the walked distance too much: that error is the same all the time, and the filter takes it for noise. To be
+  corrected before the counted runs.
+- With the seventh sensor in use there is no spare.
+- Fallback if it fails in the real room: the camera above, if one is at hand, said in the film; or version B, which does not need erg's position.
+- Checked on real sensors on 2027-01-12: a box at six marks on a line, one sensor across and one along it.
