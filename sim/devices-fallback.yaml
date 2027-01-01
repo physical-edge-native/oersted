@@ -1,0 +1,38 @@
+# For sim/graph.py: the six boards, each linked only with the boards whose areas touch its own, corners included, and with the PC, which holds
+# the global model and no part. So dyne's plan shows whether the boards talk to their neighbours only. Not measured: see devices.yaml.
+version: 1
+global_model: pc
+networks:
+  - {id: link01, kind: wireless, latency_s: 0.005, devices: [room0, room1]}
+  - {id: link12, kind: wireless, latency_s: 0.005, devices: [room1, room2]}
+  - {id: link34, kind: wireless, latency_s: 0.005, devices: [room3, room4]}
+  - {id: link45, kind: wireless, latency_s: 0.005, devices: [room4, room5]}
+  - {id: link03, kind: wireless, latency_s: 0.005, devices: [room0, room3]}
+  - {id: link14, kind: wireless, latency_s: 0.005, devices: [room1, room4]}
+  - {id: link25, kind: wireless, latency_s: 0.005, devices: [room2, room5]}
+  - {id: link04, kind: wireless, latency_s: 0.005, devices: [room0, room4]}
+  - {id: link13, kind: wireless, latency_s: 0.005, devices: [room1, room3]}
+  - {id: link15, kind: wireless, latency_s: 0.005, devices: [room1, room5]}
+  - {id: link24, kind: wireless, latency_s: 0.005, devices: [room2, room4]}
+  - {id: pc0, kind: wireless, latency_s: 0.005, devices: [room0, pc]}
+  - {id: pc1, kind: wireless, latency_s: 0.005, devices: [room1, pc]}
+  - {id: pc2, kind: wireless, latency_s: 0.005, devices: [room2, pc]}
+  - {id: pc3, kind: wireless, latency_s: 0.005, devices: [room3, pc]}
+  - {id: pc4, kind: wireless, latency_s: 0.005, devices: [room4, pc]}
+  - {id: pc5, kind: wireless, latency_s: 0.005, devices: [room5, pc]}
+  - {id: seventh0, kind: wireless, latency_s: 0.005, devices: [room6, room0]}
+  - {id: seventh1, kind: wireless, latency_s: 0.005, devices: [room6, room1]}
+  - {id: seventh2, kind: wireless, latency_s: 0.005, devices: [room6, room2]}
+  - {id: seventh3, kind: wireless, latency_s: 0.005, devices: [room6, room3]}
+  - {id: seventh4, kind: wireless, latency_s: 0.005, devices: [room6, room4]}
+  - {id: seventh5, kind: wireless, latency_s: 0.005, devices: [room6, room5]}
+  - {id: pc6, kind: wireless, latency_s: 0.005, devices: [room6, pc]}
+devices:
+  - {id: room0, class: mcu, location: site, pos: [0.672, 0.35, 0.1], sensors: [distance]}
+  - {id: room1, class: mcu, location: site, pos: [2.017, 0.35, 0.1], sensors: [distance]}
+  - {id: room2, class: mcu, location: site, pos: [3.1, 0.35, 0.1], sensors: [distance]}
+  - {id: room3, class: mcu, location: site, pos: [0.672, 2.284, 0.1], sensors: [distance]}
+  - {id: room4, class: mcu, location: site, pos: [2.017, 2.284, 0.1], sensors: [distance]}
+  - {id: room5, class: mcu, location: site, pos: [3.361, 2.284, 0.1], sensors: [distance]}
+  - {id: pc, class: cpu, location: site, pos: [4.0, 0.1, 0.7], parts: false}
+  - {id: room6, class: mcu, location: site, pos: [0.35, 1.35, 0.1], sensors: [distance], parts: false}

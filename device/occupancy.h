@@ -25,8 +25,9 @@ typedef struct {
 void occ_init(occ_sensor *s, float x, float y, float height, float yaw_rad);
 
 /* One frame of 8 x 8 distances (mm along the ray; row 0 lowest, column 0 first in the sense of a growing angle) and their status
- * (5 and 9 are valid) to one range (m) per column: the nearest thing between `low` and `high` above the floor, and nothing[c] = 1 if there
- * is none. So the floor is not taken for a thing. */
+ * (5 and 9 are valid) to one range (m) per column: the nearest thing between `low` and `high` above the floor. nothing[c] = 1 if there
+ * is none; the range is then how far the column saw at all (the floor, something high), and 0.02 if nothing came back: dark cloth, for instance.
+ * So the floor is not taken for a thing, and where nothing came back no cell counts as free. */
 void occ_columns(const occ_sensor *s, const int16_t mm[64], const uint8_t status[64], float low, float high,
                  float range[OCC_ZONES], uint8_t nothing[OCC_ZONES]);
 

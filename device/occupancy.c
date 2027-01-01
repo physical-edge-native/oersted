@@ -37,19 +37,23 @@ void occ_columns(const occ_sensor *s, const int16_t mm[64], const uint8_t status
                  float range[OCC_ZONES], uint8_t nothing[OCC_ZONES])
 {
     for (int c = 0; c < OCC_ZONES; c++) {
-        float best = RANGE;
+        float best = RANGE, seen = 0.0f;
         nothing[c] = 1;
         for (int row = 0; row < OCC_ZONES; row++) {
             int k = row * OCC_ZONES + c;
             if ((status[k] != 5 && status[k] != 9) || mm[k] <= 0)
                 continue;
             float r = mm[k] * 0.001f, z = s->height + r * s->up[row], along = r * s->flat[row];
+            if (along > seen)
+                seen = along;
             if (z >= low && z <= high && along < best) {
                 best = along;
                 nothing[c] = 0;
             }
         }
-        range[c] = best < 0.02f ? 0.02f : best;
+        if (nothing[c])
+            best = seen;
+        range[c] = best < 0.02f ? 0.02f : best > RANGE ? RANGE : best;
     }
 }
 

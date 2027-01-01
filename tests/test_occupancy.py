@@ -126,6 +126,17 @@ class Occupancy(unittest.TestCase):
         for c in (2, 3, 4):
             self.assertAlmostEqual(r[c], 1.0, delta=0.01)
 
+    def test_where_nothing_comes_back_no_cell_is_free(self):
+        s = self.sensor(0.5, 1.0, 0)
+        r, no = self.columns(s, lambda row, c: None if c < 4 else 3000)
+        self.assertEqual(no[:4], [1] * 4)
+        cells = (C.c_uint8 * (w.NX * w.NY))()
+        self.c.occ_evidence(C.byref(s), F8(*r), U8(*no), None, cells)
+        below = [v for i, v in enumerate(cells) if i // w.NX < 9]          # the first columns look to smaller y
+        above = [v for i, v in enumerate(cells) if i // w.NX > 11]
+        self.assertEqual(max(below), 0)
+        self.assertGreater(sum(v & 1 for v in above), 20)
+
 
 if __name__ == "__main__":
     unittest.main()

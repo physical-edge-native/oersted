@@ -52,10 +52,39 @@ all four conditions.
   prediction 11.1 / 1.19; corrected at 0.1, 0.15, 0.2, 0.3, 0.4, 0.5: 0.0 / 3.95, 0.0 / 2.86, 3.7 / 1.83, 7.4 / 1.21, 7.4 / 1.20, 7.4 / 1.20. The same threshold serves the two variants of G3.
 - On the held-out eighth of the training data (1200 moments) the mean squared error 2 s ahead is 0.0205 for constant velocity, 0.0154 with a constant correction per cell (the mean), 0.0081 with the trained model, 0.0082 trained
   without a global model. With the trained global correction set to zero the error is the same to five decimals: its part of the output is 0.0009 on average, the whole output 0.056.
+- 2027-01-01, before its runs: **section 2 is wrong where it says that a board needs only its own and its neighbours' cells** for constant velocity. As simulated, a patch's prediction 2 s ahead depends on patches up to 8 away (2.4 m), which
+  can pass over a whole board's area: the search goes up to 6 cells in 0.52 s, 1.15 m/s. New **G6**: with a search up to 3 cells (0.58 m/s; the film has 0.3 to 0.5) a prediction reaches at most 4 patches far, which stays within
+  the boards whose areas touch. Passes if, against 6 cells, contact is at most 3 points more (upper end) and standing at most 0.3 s more, in the furniture room and in the open room with the film's distances, 0.10 m/s, without the rule,
+  threshold 0.3, seeds 109 to 112, 1000 episodes per room. If it fails, the fallback is not called neighbours-only, and so not a Structure-Native Model.
+- 2027-01-01, **after G6 had failed** (section 6) and before its own runs: **G7**, a second attempt at the same aim. The search stays at 6 cells, which reads at most 3 patches far, but no thing is moved more than 12 cells (1.2 m, 4 patches) along x
+  or y. Only things faster than 0.6 m/s are cut short, and only at 1.5 and 2 s. Same pass condition as G6, seeds 113 to 116. There will be no third attempt on this question before real recordings exist.
 
 ## 6. Results
 
-Simulated, 2027-01-01. G1 to G3 wait for the trained models.
+Simulated, 2027-01-01.
+
+**G1 to G3: the learned correction does not beat constant velocity.** Seeds 101 to 104, 1000 episodes and 253 pushes into erg's way per room, 0.10 m/s. Contact / standing where nothing came:
+
+| | furniture room | furniture room, with the rule | open, the film's distances | open, things from 0.5 m |
+|---|---:|---:|---:|---:|
+| no prediction | 12.3 % / 1.73 s | 2.0 % / 3.03 s | 16.6 % / 0.13 s | 21.7 % / 0.46 s |
+| constant velocity | 5.9 % / 1.76 s | 0.8 % / 3.04 s | 9.1 % / 0.14 s | 19.0 % / 0.50 s |
+| corrected | 6.7 % / 1.74 s | 0.8 % / 3.04 s | 10.7 % / 0.13 s | 19.4 % / 0.50 s |
+| corrected, global correction zero | 6.7 % / 1.74 s | 0.8 % / 3.04 s | 10.7 % / 0.13 s | 19.4 % / 0.50 s |
+| corrected, trained without a global model | 7.5 % / 1.75 s | 0.8 % / 3.04 s | 10.7 % / 0.13 s | 19.4 % / 0.51 s |
+| corrected minus constant velocity, contact in points | +0.8 (-0.8 to +2.4) | 0.0 | +1.6 (+0.4 to +3.2) | +0.4 (0.0 to +1.2) |
+
+- **G1 fails**: contact is not lower.
+- **G2 fails**, narrowly: at the film's distances the upper end is 3.2 points, 3 were allowed, and the interval lies above 0, so the correction does harm there. With things from 0.5 m it passes.
+- **G3 is not shown in any useful sense.** With the global correction set to zero all contacts are the same. Trained without a global model, contact is not worse beyond chance; standing is 0.01 to 0.02 s longer with intervals beyond 0, which
+  passes by the letter of the condition but is less than a third of one sensor frame. Nothing is claimed from it.
+
+The correction's squared error on held-out data is less than half of constant velocity's, and erg still walks no better. The training rewards the average over all cells; what matters to erg is a few cells at the edge of a moving thing.
+
+What does hold: constant velocity against no prediction has fewer contacts in all three rooms (-6.3, -7.5 and -2.8 points, all intervals below 0) for at most 0.03 s more standing.
+
+**Decision by the rule of section 4:** the film uses the classical fallback. G5 is no longer needed for the choice; the recording of 2027-01-12 is still used to check constant velocity on real movement. Whether the fallback may be called
+a Structure-Native Model depends on G6 and on dyne's plan.
 
 **G4 passes.** Seeds 101 to 104, 1000 episodes, open room, the film's distances, seven sensors. Share of the time in which a board knows erg's position within 5 cm, averaged over the boards:
 
@@ -79,7 +108,45 @@ Counted again with 10 cm on new seeds 105 to 108, 1000 episodes per room (range 
 | furniture | 97.7 to 98.7 % | 48.0 to 48.4 % | +49.5 to +50.3 points |
 | open | 98.0 to 98.7 % | 47.9 to 48.4 % | +49.9 to +50.3 points |
 
-Simulated erg is a disc of known radius that walks a straight line at a constant speed. Arms, legs and turning come with the recording of the real erg.
+**The seventh sensor at (0.35, 0.70) makes erg stand 5 s for the furniture beside it**; it has been moved to (0.35, 1.35) since (experiment 5, section 1).
 
-**For the boards**: `device/find_erg.c` computes the same in C; `tests/test_find_erg.py` compares it with the simulation frame by frame, also with one board lost. A board sends three numbers, and its evidence for the map
-as 284 bytes (two bits per cell, `occ_pack` in `device/occupancy.c`). Not run on a board yet.
+**With erg's real shape this way of finding it fails** (at most 55 % in a trial, experiment 9); another one is being built, and G4 has to be measured again. Simulated erg is a disc of known radius that walks a straight line at a constant speed. Arms, legs and turning come with the recording of the real erg.
+
+**G6 fails.** Seeds 109 to 112, 1000 episodes and 247 pushes per room, 0.10 m/s, without the rule:
+
+| room | no prediction | 6 cells | 3 cells | 3 against 6 cells, points | standing |
+|---|---:|---:|---:|---|---:|
+| furniture | 13.4 % | 6.1 % | 6.9 % | +0.8 (-0.8 to +2.4) | -0.01 s |
+| open, the film's distances | 17.8 % | 7.7 % | 9.7 % | +2.0 (+0.4 to +4.0) | -0.01 s |
+
+In the open room the upper end is 4.0 points, 3 were allowed. So the search stays at 6 cells.
+
+**G7 passes** (the second attempt). Seeds 113 to 116, 1000 episodes and 238 pushes per room, 0.10 m/s, without the rule:
+
+| room | no prediction | not limited | at most 1.2 m | limited against not limited, points | standing |
+|---|---:|---:|---:|---|---:|
+| furniture | 13.9 % | 8.8 % | 8.4 % | -0.4 (-1.3 to 0.0) | +0.01 s |
+| open, the film's distances | 18.5 % | 8.0 % | 8.4 % | +0.4 (-0.8 to +1.7) | 0.00 s |
+
+**The film uses this form.** With G4 passed and dyne's plan below, it may be called a Structure-Native Model: small computations on each board, neighbours only, one global model. It has **no trained part**, and that is said wherever the name is used.
+
+**dyne's plan for the fallback** (dyne branch `603-sums-in-a-graph`, e437d16, not merged; `sim/graph.py`, `sim/devices-fallback.yaml`). Only boards whose areas touch have a link, corners included, and each has one with the PC, which holds the global model and
+no part. The areas are 5, 4 and 5 patches wide and 5 and 4 deep; dyne chose areas of other shapes when left free, and then boards at opposite ends had to talk.
+
+| a thing is moved at most | reach | dyne's kind | neighbours only | between the boards, computed |
+|---|---:|---|---|---:|
+| 1.2 m | 4 patches | `structure_native` | yes | 65 kB/s |
+| 2.3 m (as first simulated) | 8 patches | `distributed` | no | 125 kB/s |
+
+At 15.4 steps/s, without the sensors' evidence. To and from the global model: 1.8 kB/s. The evidence, sent only to the boards whose cells a sensor can see, adds 10.7 kB/s (dyne at d622822).
+
+| traffic in all, computed by dyne | |
+|---|---:|
+| when divided among the boards | 77.5 kB/s |
+| gathered on one device | 13.2 kB/s |
+
+**So dividing costs about six times the traffic of sending all evidence to one computer.** The boards exchange whole maps of their neighbourhood at every step; sending only cells that changed has not been tried. The film and the talk must not say that dividing saves traffic here.
+"Neighbours only" is said of the parts of the model. The seventh sensor's board has no part and sends what it sees to all six. dyne also plans for the loss of each device. Without one of the two boards in the middle the two ends have to talk to each other, and the plan is then `distributed`.
+
+**For the boards**: `device/find_erg.c` computes the way of experiment 9 in C; `tests/test_find_erg.py` compares it with the simulation frame by frame, also with one board lost. A board sends five numbers, and its evidence for the map as 284 bytes (two bits per cell, `occ_pack` in
+`device/occupancy.c`). Not run on a board yet.

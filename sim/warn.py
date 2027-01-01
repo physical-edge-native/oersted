@@ -65,10 +65,10 @@ class Seen:
         return torch.where(stands & (arrived > 0.1), arrived, torch.tensor(0.0))     # s that somebody has stood at the thing here, 0 if nobody
 
 
-def constant_velocity(now, before):
-    """Every patch with something in it is moved on with the shift (up to 0.6 m in 0.52 s) that maps the earlier picture of its
-    surroundings (0.9 m) best on the present one."""
-    n, R = len(now), 6
+def shifts(now, before, R=6):
+    """For every patch the shift (cells, up to R along x and y, in 0.52 s) that maps the earlier picture of its surroundings (0.9 m) best on the
+    present one: (n, patches) twice."""
+    n = len(now)
     a = now.reshape(n, 1, w.NY, w.NX)
     b = torch.nn.functional.pad(before.reshape(n, 1, w.NY, w.NX), (R, R, R, R))
     best, sx, sy = torch.full((n, w.N_PATCH), 1e9), torch.zeros(n, w.N_PATCH), torch.zeros(n, w.N_PATCH)
@@ -78,13 +78,23 @@ def constant_velocity(now, before):
             e = torch.nn.functional.avg_pool2d(e, 9, stride=3, padding=3, count_include_pad=False).reshape(n, -1) + 2e-4 * math.hypot(dx, dy)
             take = e < best
             best, sx, sy = torch.where(take, e, best), torch.where(take, float(dx), sx), torch.where(take, float(dy), sy)
-    occ = w.to_patches(now)
+    return sx, sy
+
+
+def constant_velocity(now, before, R=6, most=None):
+    """Every patch with something in it is moved on with its shift. most: cells, nothing is moved farther than that along x or y."""
+    return moved(now, *shifts(now, before, R), most)
+
+
+def moved(now, sx, sy, most=None):
+    n, occ = len(now), w.to_patches(now)
     cell = w.to_patches(torch.arange(w.NX * w.NY).float()[None])[0].long()
     ix, iy = cell % w.NX, cell // w.NX
     out = []
     for h in HORIZONS:
         f = h / (BACK[0] * P.DT)
-        jx, jy = (ix + (sx[..., None] * f).round()).long(), (iy + (sy[..., None] * f).round()).long()
+        mx, my = ((s[..., None] * f).round().clamp(-(most or 99), most or 99) for s in (sx, sy))
+        jx, jy = (ix + mx).long(), (iy + my).long()
         ok = (jx >= 0) & (jx < w.NX) & (jy >= 0) & (jy < w.NY)
         to = (jy.clamp(0, w.NY - 1) * w.NX + jx.clamp(0, w.NX - 1)).reshape(n, -1)
         out.append(torch.zeros(n, w.NX * w.NY).scatter_reduce_(1, to, (occ * ok).reshape(n, -1), "amax"))
