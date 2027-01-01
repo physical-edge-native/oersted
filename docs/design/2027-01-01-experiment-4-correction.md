@@ -68,6 +68,8 @@ all four conditions.
   Tried before: 12 episodes.
   Seen in a test while the runs were waiting: a thing that is about to cross from one board's area into another's is at times expected by neither for a step or two, because the two use shifts of different steps (2 or 3 cells) and each only
   says what lands in its own area. The runs include this.
+- 2027-01-01, **after G9 had failed** (section 6) and before its runs: **G10**, the next version of the boards' solver (dyne `656-own-patches`, 2f407bb): a board predicts its own patches wherever they land, and only cells cross the radio, one step old.
+  Same condition and same cases as G9, seeds 191 to 194. If it fails too, the PC computes the prediction in the film.
 
 ## 6. Results
 

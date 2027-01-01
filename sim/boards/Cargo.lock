@@ -5,12 +5,12 @@ version = 4
 [[package]]
 name = "dyne-wire"
 version = "0.3.0"
-source = "git+https://github.com/physical-edge-native/dyne?rev=f0dcfc3d95bf418205cfaac1ed777c8456350136#f0dcfc3d95bf418205cfaac1ed777c8456350136"
+source = "git+https://github.com/physical-edge-native/dyne?rev=2f407bb12cafd520fe6dff2d4a236cb3f3fd4ba1#2f407bb12cafd520fe6dff2d4a236cb3f3fd4ba1"
 
 [[package]]
 name = "motion-actor"
 version = "0.3.0"
-source = "git+https://github.com/physical-edge-native/dyne?rev=f0dcfc3d95bf418205cfaac1ed777c8456350136#f0dcfc3d95bf418205cfaac1ed777c8456350136"
+source = "git+https://github.com/physical-edge-native/dyne?rev=2f407bb12cafd520fe6dff2d4a236cb3f3fd4ba1#2f407bb12cafd520fe6dff2d4a236cb3f3fd4ba1"
 dependencies = [
  "dyne-wire",
 ]

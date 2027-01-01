@@ -38,10 +38,8 @@ class Boards(unittest.TestCase):
                     off.append(abs((cols.min() + cols.max()).item() / 2 - (4 + 5 * (t + ahead) + 1.5)))
                 gone += not len(cols)
             t += 0.065
-        # the shift is found in whole cells of 0.5 s, 2 or 3 for 2.5. Where a thing will cross a border, the two boards may use different ones for
-        # a step or two, and then neither expects it: known, see experiment 4, G9
-        self.assertLess(sorted(off)[int(0.9 * len(off))], 3.5)
-        self.assertLess(gone, 0.1 * (gone + len(off)))
+        self.assertLess(sorted(off)[int(0.9 * len(off))], 3.5)      # the shift is found in whole cells of 0.5 s, 2 or 3 for 2.5
+        self.assertEqual(gone, 0)                                  # one board moves it, also over a border
         self.assertGreater(x, 24)                                  # from the first area into the second
         self.assertEqual(b.counted()[1:], [0, 0, 0])
 

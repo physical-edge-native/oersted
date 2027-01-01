@@ -1,4 +1,4 @@
-//! Six boards per episode, each with its area of the room, that exchange cells and shifts once per step; what a neighbour sends is used one step
+//! Six boards per episode, each with its area of the room, that exchange cells once per step; what a neighbour sends is used one step
 //! later. Called from `sim/boards.py`. Written by an AI assistant (Claude Code), 2027-01-01.
 use motion_actor::{Area, Board, Setting};
 
@@ -20,7 +20,7 @@ fn touch(a: usize, b: usize) -> bool {
     a != b && (a % 3).abs_diff(b % 3) <= 1
 }
 
-type Sent = Option<(Vec<u8>, Vec<u8>)>;
+type Sent = Option<Vec<u8>>;
 
 struct Room {
     boards: Vec<Box<Board>>,
@@ -77,12 +77,14 @@ pub unsafe extern "C" fn boards_step(all: *mut Rooms, cells: *const u8, out: *mu
     let step = all.step;
     for (e, room) in all.rooms.iter_mut().enumerate() {
         let mut fresh: Vec<Vec<Sent>> = room.near.iter().map(|x| x.iter().map(|_| None).collect()).collect();
+        let ahead = &mut out[e * 4 * CELLS..(e + 1) * 4 * CELLS];
+        ahead.fill(0);
         for a in 0..room.boards.len() {
             let b = &mut room.boards[a];
             assert!(b.begin(step, &cut(area(a, all.whole), &cells[e * CELLS..(e + 1) * CELLS])));
             for (l, s) in room.sent[a].iter().enumerate() {
-                if let Some((c, h)) = s {
-                    assert!(b.take_cells(l, step - 1, c) && b.take_shifts(l, step - 1, h), "a message does not fit");
+                if let Some(c) = s {
+                    assert!(b.take_cells(l, step - 1, c), "a message does not fit");
                 }
             }
             let (_, left) = b.search(all.limit);
@@ -96,19 +98,11 @@ pub unsafe extern "C" fn boards_step(all: *mut Rooms, cells: *const u8, out: *mu
             for (l, &to) in room.near[a].iter().enumerate() {
                 let mut buffer = vec![0u8; CELLS];
                 let k = b.cells_for(l, &mut buffer);
-                let c = buffer[..k].to_vec();
-                let k = b.shifts_for(l, &mut buffer);
                 let back = room.near[to].iter().position(|&x| x == a).unwrap();
-                fresh[to][back] = Some((c, buffer[..k].to_vec()));
+                fresh[to][back] = Some(buffer[..k].to_vec());
             }
-            let own = area(a, all.whole);
-            let mut ahead = vec![0u8; b.own_cells()];
             for (h, &ms) in AHEAD_MS.iter().enumerate() {
-                b.predict(ms, &mut ahead);
-                for (r, row) in ahead.chunks_exact(own.w * 3).enumerate() {
-                    let at = (e * 4 + h) * CELLS + (own.y * 3 + r) * NX * 3 + own.x * 3;
-                    out[at..at + row.len()].copy_from_slice(row);
-                }
+                b.predict(ms, &mut ahead[h * CELLS..(h + 1) * CELLS]); // the larger value stays
             }
         }
         room.sent = fresh;
