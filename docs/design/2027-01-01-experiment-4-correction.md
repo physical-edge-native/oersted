@@ -48,6 +48,10 @@ all four conditions.
 
 - 2027-01-01, before any counted run: G4 compares with boards that also use their neighbours' sums. A first trial (150 episodes, seed 72) against each board alone gave 96 against 19 %; that
   opponent is too weak, because boards may talk to their neighbours. Each board alone is reported beside it.
+- 2027-01-01, before any counted run: threshold of the corrected model **0.3**. Seed 72, furniture room, 120 episodes, 27 pushes into the way (contact / standing where nothing came): constant velocity 0.0 % / 1.23 s; no
+  prediction 11.1 / 1.19; corrected at 0.1, 0.15, 0.2, 0.3, 0.4, 0.5: 0.0 / 3.95, 0.0 / 2.86, 3.7 / 1.83, 7.4 / 1.21, 7.4 / 1.20, 7.4 / 1.20. The same threshold serves the two variants of G3.
+- On the held-out eighth of the training data (1200 moments) the mean squared error 2 s ahead is 0.0205 for constant velocity, 0.0154 with a constant correction per cell (the mean), 0.0081 with the trained model, 0.0082 trained
+  without a global model. With the trained global correction set to zero the error is the same to five decimals: its part of the output is 0.0009 on average, the whole output 0.056.
 
 ## 6. Results
 
