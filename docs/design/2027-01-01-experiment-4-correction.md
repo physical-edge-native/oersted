@@ -80,3 +80,6 @@ Counted again with 10 cm on new seeds 105 to 108, 1000 episodes per room (range 
 | open | 98.0 to 98.7 % | 47.9 to 48.4 % | +49.9 to +50.3 points |
 
 Simulated erg is a disc of known radius that walks a straight line at a constant speed. Arms, legs and turning come with the recording of the real erg.
+
+**For the boards**: `device/find_erg.c` computes the same in C; `tests/test_find_erg.py` compares it with the simulation frame by frame, also with one board lost. A board sends three numbers, and its evidence for the map
+as 284 bytes (two bits per cell, `occ_pack` in `device/occupancy.c`). Not run on a board yet.

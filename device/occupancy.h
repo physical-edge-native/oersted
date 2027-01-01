@@ -34,6 +34,11 @@ void occ_columns(const occ_sensor *s, const int16_t mm[64], const uint8_t status
  * explains leave no occupied cell. */
 void occ_evidence(const occ_sensor *s, const float range[OCC_ZONES], const uint8_t nothing[OCC_ZONES], const float erg[2], uint8_t *cells);
 
+/* The evidence as it is sent: four cells to a byte, the first in the lowest bits. occ_add joins what another board sent to cells. */
+#define OCC_MESSAGE ((OCC_CELLS + 3) / 4)
+void occ_pack(const uint8_t *cells, uint8_t message[OCC_MESSAGE]);
+void occ_add(const uint8_t message[OCC_MESSAGE], uint8_t *cells);
+
 /* The owner's update of its cells with the evidence of all sensors. which: the numbers of the cells; logodds: one value per entry of it. */
 void occ_update(float *logodds, const uint16_t *which, int n, const uint8_t *cells, const float erg[2]);
 

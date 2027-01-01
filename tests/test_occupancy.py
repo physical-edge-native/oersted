@@ -80,6 +80,17 @@ class Occupancy(unittest.TestCase):
                 self.c.occ_evidence(C.byref(s), F8(*[r] * 8), U8(*[int(k != z) for k in range(8)]), erg, cells)
                 self.assertEqual(any(c & 2 for c in cells), away >= 0.23 + r * half, (z, gap))
 
+    def test_evidence_sent_and_joined(self):
+        size = w.NX * w.NY
+        g = torch.Generator().manual_seed(5)
+        a, b = (torch.randint(0, 4, (size,), generator=g).tolist() for _ in range(2))
+        message = (C.c_uint8 * 285)(*[255] * 285)                 # 1134 cells, four to a byte: 284, and one that must stay
+        self.c.occ_pack((C.c_uint8 * size)(*a), message)
+        self.assertEqual((message[0], message[283], message[284]), (a[0] + 4 * a[1] + 16 * a[2] + 64 * a[3], a[1132] + 4 * a[1133], 255))
+        cells = (C.c_uint8 * size)(*b)
+        self.c.occ_add(message, cells)
+        self.assertEqual(list(cells), [x | y for x, y in zip(a, b)])
+
     def columns(self, s, at):
         """at(row, column) -> distance along the ray in mm, or None for no valid reading."""
         mm, st = (C.c_int16 * 64)(), (C.c_uint8 * 64)()

@@ -84,6 +84,20 @@ void occ_evidence(const occ_sensor *s, const float range[OCC_ZONES], const uint8
     }
 }
 
+void occ_pack(const uint8_t *cells, uint8_t message[OCC_MESSAGE])
+{
+    for (int i = 0; i < OCC_MESSAGE; i++)
+        message[i] = 0;
+    for (int c = 0; c < OCC_CELLS; c++)
+        message[c / 4] |= (uint8_t)((cells[c] & 3) << (2 * (c % 4)));
+}
+
+void occ_add(const uint8_t message[OCC_MESSAGE], uint8_t *cells)
+{
+    for (int c = 0; c < OCC_CELLS; c++)
+        cells[c] |= (uint8_t)((message[c / 4] >> (2 * (c % 4))) & 3);
+}
+
 void occ_update(float *logodds, const uint16_t *which, int n, const uint8_t *cells, const float erg[2])
 {
     for (int i = 0; i < n; i++) {
