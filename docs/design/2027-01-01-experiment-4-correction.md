@@ -239,3 +239,6 @@ At 15.4 steps/s, without the sensors' evidence. To and from the global model: 1.
 
 **So dividing costs about six times the traffic of sending all evidence to one computer.** The boards exchange whole maps of their neighbourhood at every step; sending only cells that changed has not been tried. The film and the talk must not say that dividing saves traffic here.
 "Neighbours only" is said of the parts of the model. The seventh sensor's board has no part and sends what it sees to all six. dyne also plans for the loss of each device (without regard to time; whether a board is fast enough for two areas is open, see G8 in section 5). Without one of the two boards in the middle the two ends have to talk to each other, and the plan is then `distributed`.
+
+**For the boards**: `device/find_erg.c` computes the way of experiment 9 in C; `tests/test_find_erg.py` compares it with the simulation frame by frame, also with one board lost. A board sends five numbers, and its evidence for the map as 284 bytes (two bits per cell, `occ_pack` in
+`device/occupancy.c`). Not run on a board yet.

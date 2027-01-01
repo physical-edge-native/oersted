@@ -13,7 +13,8 @@ Until now every simulated reading came back up to 3.5 m, with 2 cm of noise and 
 
 ## 2. Trials
 
-- **A zone from which nothing came back must not count as free.** The code for the boards (`device/occupancy.c`) does count it as free up to 3.5 m. With dark trousers that declares the place where a person stands free. `world.Eyes` has both ways, so that they can be compared.
+- **A zone from which nothing came back must not count as free.** The code for the boards (`device/occupancy.c`) does count it as free up to 3.5 m. With dark trousers that declares the place where a person stands free. `world.Eyes` has both ways, so that they can be compared. *Mended since (issue #11):* a column from which nothing came back leaves no free cells, and one that sees only the
+  floor or something high is free only as far as it saw.
 - **Lasting errors are worse than missing returns.** With a lasting error of up to 5 % in every zone, drawn on its own, erg's place was known within 5 cm in only 69 % of the time, also in the empty room: at 3 m such an error is 15 cm. Seed 79, 120 episodes, furniture room:
 
 | largest lasting error | all readings count the same, 10 cm band (as now) | weight 1 / distance, 15 cm band |
