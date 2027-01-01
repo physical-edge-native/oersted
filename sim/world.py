@@ -147,27 +147,33 @@ class World:
         zoff = ((torch.arange(ZONES) + 0.5) / ZONES - 0.5) * FOV
         return pos, yaw[:, None] + zoff, r.clamp(0.02, RANGE), nothing
 
-    def sense(self, believed=None):
+    def sense(self, believed=None, heard=None, owner=None):
         """One frame of every sensor into the evidence of the cells. Cells under erg (where it is believed to be) are
-        left out: evidence there is set to none."""
+        left out: evidence there is set to none.
+        believed: (n, 2), or (n, sensors, 2) if every board has its own belief. heard: (n, sensors, cells), whether a sensor's evidence reaches a
+        cell's owner. owner: of every cell, the board whose belief counts there."""
         pos, th, r, nothing = self._ranges()
         where = self.erg if believed is None else believed
         own = self._erg_itself(pos, th, r, where)
         pos0, th0, r0, nothing0 = pos, th, r, nothing            # kept: the names are used again for sensors that stand higher
         s = (torch.arange(int(RANGE / 0.05)) + 0.5) * 0.05
         # the free stretch of a zone: its middle and its two quarters, as a zone is a cone
-        ev = torch.zeros(self.n, NX * NY)
-        hitn = torch.zeros(self.n, NX * NY)
+        C, S = NX * NY, len(SENSORS)
+        ev = torch.zeros(self.n, C if heard is None else S * C)
+        hitn = torch.zeros_like(ev)
+        shift = 0 if heard is None else (torch.arange(S) * C)[:, None, None]      # every sensor's evidence apart
         for q in (-0.33, 0.0, 0.33):
             a = th + q * FOV / ZONES
             p = pos[:, None, None] + s[:, None] * torch.stack([a.cos(), a.sin()], -1)[:, :, None]   # (S, Z, s, 2)
             ix, iy = (p[..., 0] / CELL).floor().long(), (p[..., 1] / CELL).floor().long()
             inside = (ix >= 0) & (ix < NX) & (iy >= 0) & (iy < NY)
-            cell = (iy.clamp(0, NY - 1) * NX + ix.clamp(0, NX - 1)).reshape(-1)
+            cell = (iy.clamp(0, NY - 1) * NX + ix.clamp(0, NX - 1) + shift).reshape(-1)
             free = (s < r[..., None] - 0.08) & inside
             hit = ((s - r[..., None] - 0.05).abs() < 0.05) & inside & ~(nothing | own)[..., None]
             ev.index_add_(1, cell, free.reshape(self.n, -1).float())
             hitn.index_add_(1, cell, hit.reshape(self.n, -1).float())
+        if heard is not None:
+            ev, hitn = ((e.reshape(self.n, S, C) * heard).sum(1) for e in (ev, hitn))
         above = self._above()
         if above is not None:                                    # hits only: free above a box says nothing about the floor
             pos, th, r, nothing = above
@@ -182,7 +188,7 @@ class World:
         step = torch.where(hitn > 0, L_HIT, torch.where(ev > 0, L_FREE, 0.0))
         self.logodds = (torch.where(seen, self.logodds, self.logodds * KEEP) + step).clamp(-L_MAX, L_MAX)
         self.seen_at = torch.where(seen, torch.tensor(self.t), self.seen_at)
-        under = (CELLS - where[:, None]).norm(dim=-1) < ERG_R + 0.1
+        under = (CELLS - (where[:, None] if owner is None else where[:, owner])).norm(dim=-1) < ERG_R + 0.1
         self.logodds = torch.where(under, torch.tensor(0.0), self.logodds)
         return pos0, th0, r0, nothing0                           # the readings themselves, for finding erg (pose.py)
 
@@ -191,7 +197,7 @@ class World:
         """Readings that erg explains: the point measured is on erg, as far as the width of a zone lets one tell. Such a reading leaves no
         occupied cell; otherwise cells just outside erg would stay occupied and erg would stop for itself."""
         hit = pos[:, None] + r[..., None] * torch.stack([th.cos(), th.sin()], -1)
-        return (hit - where[:, None, None]).norm(dim=-1) < ERG_R + 0.05 + r * math.sin(FOV / ZONES / 2)
+        return (hit - (where[:, None, None] if where.dim() == 2 else where[:, :, None])).norm(dim=-1) < ERG_R + 0.05 + r * math.sin(FOV / ZONES / 2)
 
     def twin(self):
         """(probability that each cell is occupied, 1 where the cell was seen in the last second). A cell without

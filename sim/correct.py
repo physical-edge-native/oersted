@@ -136,8 +136,14 @@ class Finder:
         self.at = start + 0.02 * torch.randn(start.shape, generator=torch.Generator().manual_seed(seed))
         self.v = torch.zeros_like(self.at)
 
-    def update(self, frame):
-        s, c = shares(frame, self.at[:, None].expand(-1, frame[2].shape[1], -1))
+    def update(self, frame, at=None, heard=None):
+        """at: (n, boards, 2), the place every board measured from, if not the one known here. heard: (n, boards), whose share arrived."""
+        b = self.at[:, None].expand(-1, frame[2].shape[1], -1) if at is None else at
+        s, c = shares(frame, b)
+        if at is not None:                                 # a board that measured from an old place: its share is turned into one from here
+            s = s + (at - self.at[:, None]) / 1.5 * c[..., None]
+        if heard is not None:
+            s, c = s * heard[..., None], c * heard
         total = c.sum(1)
         fix = (1.5 * s.sum(1) / total.clamp(min=1)[:, None]) * (total >= 2)[:, None]
         self.at = self.at + 0.4 * fix
