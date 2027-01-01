@@ -86,17 +86,25 @@ class World:
         f = torch.where(back, 1 - f, f)
         return self.a + (self.b - self.a) * f[..., None]
 
+    def round_things(self, t):
+        """Centres (n, things, 2) and radii (things,) of everything round, erg not among them."""
+        return self.discs(t), torch.full((N_DISC,), DISC_R)
+
+    def box_at(self, t):
+        return self.box
+
     def occupied(self, t):
         """The true occupancy of every cell at time t, erg left out: a cell is occupied if its centre is in a thing."""
-        d = self.discs(t)
-        o = ((CELLS - d[:, :, None]).norm(dim=-1) < DISC_R + CELL / 4).any(1)
-        q = (CELLS - self.box[:, None]).abs()
+        d, radii = self.round_things(t)
+        o = ((CELLS - d[:, :, None]).norm(dim=-1) < radii[:, None] + CELL / 4).any(1)
+        q = (CELLS - self.box_at(t)[:, None]).abs()
         return (o | ((q[..., 0] < BOX[0]) & (q[..., 1] < BOX[1]))).float()
 
     def gap(self, t):
         """The distance between erg's edge and the nearest thing (negative: touching), (n,)."""
-        d = (self.discs(t) - self.erg[:, None]).norm(dim=-1).min(1).values - DISC_R
-        q = ((self.erg - self.box).abs() - torch.tensor(BOX)).clamp(min=0).norm(dim=-1)
+        d, radii = self.round_things(t)
+        d = ((d - self.erg[:, None]).norm(dim=-1) - radii).min(1).values
+        q = ((self.erg - self.box_at(t)).abs() - torch.tensor(BOX)).clamp(min=0).norm(dim=-1)
         return torch.minimum(d, q) - ERG_R
 
     def _ranges(self):
@@ -108,15 +116,16 @@ class World:
         th = yaw[:, None] + off
         d = torch.stack([th.cos(), th.sin()], -1)                      # (S, k, 2)
         best = torch.full((self.n, len(SENSORS), k), RANGE)
-        centres = torch.cat([self.discs(self.t), self.erg[:, None]], 1)  # erg is seen too
-        radii = torch.tensor([DISC_R] * N_DISC + [ERG_R])
+        centres, radii = self.round_things(self.t)
+        centres = torch.cat([centres, self.erg[:, None]], 1)            # erg is seen too
+        radii = torch.cat([radii, torch.tensor([ERG_R])])
         m = centres[:, None] - pos[:, None]                            # (n, S, objects, 2)
         along = torch.einsum("nsoc,skc->nsok", m, d)
         h2 = (m ** 2).sum(-1)[..., None] - along ** 2
         hit = along - (radii[:, None] ** 2 - h2).clamp(min=0).sqrt()
         hit = torch.where((h2 < radii[:, None] ** 2) & (hit > 0), hit, torch.tensor(RANGE))
         best = torch.minimum(best, hit.min(2).values)
-        rel = self.box[:, None, None] - pos[:, None]
+        rel = self.box_at(self.t)[:, None, None] - pos[:, None]
         half = torch.tensor(BOX)
         dd = torch.where(d.abs() < 1e-9, torch.tensor(1e-9), d)
         t0, t1 = (rel - half) / dd, (rel + half) / dd
