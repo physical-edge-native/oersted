@@ -20,7 +20,7 @@ AWAY = 9.0                  # where things are that an episode does not have
 
 
 class Person(w.World):
-    def __init__(self, n, seed, around=False, film=False):
+    def __init__(self, n, seed, around=False, film=False, empty=False):
         """around: the person stands on the far side of the thing (half of the episodes) or beside it along erg's way, and pushes away
         from where they stand. Otherwise always on the far side, so that every push goes into erg's way.
         film: erg's way is 0.7 m from a wall; things start with their near side at least 1 m from it and are pushed at 0.3 to 0.5 m/s."""
@@ -60,6 +60,9 @@ class Person(w.World):
         into = (self.along == 0).float()
         self.to = torch.stack([self.along, -side * into], -1)    # the direction of a push
         self.stand = (self.thing - self.to * torch.where(into > 0, 0.33, 0.38)[:, None]).clamp(min=0.08)
+        if empty:                                                # nobody and nothing in the room: erg must walk through
+            self.thing, self.stand = torch.full((n, 2), AWAY), torch.full((n, 2), AWAY + 5)
+            self.moves, self.start = torch.zeros(n, dtype=torch.bool), torch.full((n,), 1e3)
         self.at = None                                           # erg's place along x, where it does not simply walk on
 
     raised = ()                 # numbers of the sensors that stand 50 cm high and look level, over a box of 30 cm

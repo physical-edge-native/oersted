@@ -61,13 +61,16 @@ LAYOUTS = {                 # only sensors at hand: seven
 SEVENTH = (0.35, 1.35, 0)
 
 
-def run(name, n, seed, film, layout="level", predict=None, threshold=0.5):
+def run(name, n, seed, film, layout="level", predict=None, threshold=0.5, empty=False, perfect=False, off=0.0):
     """predict: None, "constant velocity", or a model (chain.SnModel). erg then also stops when something is predicted, above the threshold, to
-    be within 10 cm of it at the time it would be there."""
+    be within 10 cm of it at the time it would be there. empty: nothing in the room. perfect: the true state in place of the sensors.
+    off: m, how far erg is from where the devices think it is, in a random direction, the same all the time."""
     speed, stops, rule, keep = {**POLICIES, **LATER}[name]
     raised, seventh = LAYOUTS[layout]
     w.SENSORS = SIX + [SEVENTH] * seventh
-    wd, seen, views = P.Person(n, seed, around=True, film=film), W.Seen(n), []
+    wd, seen, views = P.Person(n, seed, around=True, film=film, empty=empty), W.Seen(n), []
+    angle = 2 * np.pi * torch.rand(n, generator=torch.Generator().manual_seed(seed))
+    error = off * torch.stack([angle.cos(), angle.sin()], -1)
     wd.raised = raised
     x, v = torch.full((n,), 3.6), torch.zeros(n)
     hit, stood, slow = torch.zeros(n, dtype=torch.bool), torch.zeros(n), torch.zeros(n)
@@ -76,7 +79,7 @@ def run(name, n, seed, film, layout="level", predict=None, threshold=0.5):
     pictures = []
     for _ in range(frames):
         wd.erg = torch.stack([x, wd.y], -1)
-        _, now, dwell = W.frames_of(wd, seen)
+        _, now, dwell = W.frames_of(wd, seen, wd.erg + error, perfect)
         pictures = (pictures + [now])[-16:]
         later = []
         if predict is not None and len(pictures) == 16:

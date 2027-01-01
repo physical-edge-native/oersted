@@ -19,7 +19,7 @@ import world as w
 
 HORIZONS = (0.5, 1.0, 1.5, 2.0, 3.0)
 BACK = (8, 15)                       # frames: 0.52 s and 0.98 s
-NEAR = w.ERG_R + 0.10 + w.CELL / 2   # a cell this near to erg's centre counts as in its way
+NEAR = w.ERG_R + 0.10               # a cell whose middle is this near to erg's centre counts as in its way
 REACH = 0.45                         # m, a person this near to a thing stands at it
 RULE = 0.9                           # m around such a thing is possibly blocked
 
@@ -99,9 +99,10 @@ def inputs(frames, dwell, approach, small):
     return torch.cat([x, (w.to_patches(dwell).amax(-1, keepdim=True) / 3).clamp(max=1)], -1) if approach else x
 
 
-def frames_of(wd, seen):
-    frame = wd.sense(wd.erg)
-    now = wd.twin()[0]
+def frames_of(wd, seen, believed=None, perfect=False):
+    """believed: where erg is thought to be (its true place if None). perfect: the true state in place of the twin."""
+    frame = wd.sense(wd.erg if believed is None else believed)
+    now = wd.occupied(wd.t) if perfect else wd.twin()[0]
     return frame, now, seen.update(now, wd.t)
 
 

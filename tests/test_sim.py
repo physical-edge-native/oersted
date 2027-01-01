@@ -132,6 +132,11 @@ class Commands(unittest.TestCase):
         share = lambda text: float(text.split("collision")[1].split("%")[0])
         self.assertLess(share(self.run_it("true", "--n", "40", "--seed", "3")), share(first) - 20)
 
+    def test_perfect_sensors_give_what_the_true_state_gives(self):
+        figures = lambda text: text.split("collision")[1]
+        perfect = self.run_it("twin-last-plain", "--perfect", "--n", "15", "--seed", "3")
+        self.assertEqual(figures(perfect), figures(self.run_it("true-last", "--n", "15", "--seed", "3")))
+
     def test_without_any_token_erg_does_not_move(self):
         out = self.run_it("twin-last-plain", "--n", "10", "--seed", "3", "--loss", "1.0")
         self.assertIn("goal   0.0 %", out)

@@ -102,6 +102,20 @@ class Walk(unittest.TestCase):
         self.assertLess(stop["hit"].sum().item(), on["hit"].sum().item())
         self.assertTrue(torch.equal(stop["walked"], again["walked"]))
 
+    def test_an_empty_room_is_crossed_without_a_stop(self):
+        torch.set_grad_enabled(False)
+        for film in (False, True):
+            free, _ = walk.run("walks on", 60, 9, film, empty=True)
+            for policy in ("stops for what is in its way", "rule: waits before the track"):
+                r, _ = walk.run(policy, 60, 9, film, empty=True)
+                self.assertTrue(torch.equal(r["walked"], free["walked"]), (policy, film))
+
+    def test_with_the_true_state_erg_stands_only_for_what_is_in_its_way(self):
+        torch.set_grad_enabled(False)
+        r, wd = walk.run("stops for what is in its way", 200, 9, False, perfect=True)
+        nothing = ~(wd.moves & (wd.along == 0))
+        self.assertLess((r["stood"][nothing] > 0.3).float().mean().item(), 0.02)
+
     def test_erg_does_not_stop_for_itself(self):
         # the first counted runs were wrong here: a near sensor's reading of erg's own edge stayed beside it as an occupied cell
         torch.set_grad_enabled(False)

@@ -178,9 +178,10 @@ sensors often do not see a person behind a box; E4 with the film's distances, st
 **Added after the first counted runs were seen** (things from 0.5 m, level sensors), on **new seeds** (65 to 68 at first, 81 to 84 after the correction below), with the film's distances as well: the rule, and the rule "only
 behind", at 0.10 m/s, chosen because the rule and slow walking each halved the contacts. And the comparison the demo is about: stopping at 0.15 and at 0.10 m/s, the rule at both speeds and
 "only behind" at 0.10 m/s, **each without a prediction, with constant velocity, and with the trained model**. With a prediction erg also stops if something is predicted to
-be within 10 cm of where it will be in 0.5, 1, 1.5 or 2 s. Thresholds from seed 71 (250 episodes, 69 pushes into the way, 0.10 m/s without the rule; contact / standing): no prediction 18.8 % /
-1.8 s; model at 0.1, 0.15, 0.2, 0.3, 0.4: 15.9 / 2.1, 15.9 / 2.0, 17.4 / 1.9, 18.8 / 1.8, 18.8 / 1.8; constant velocity at 0.5: 15.9 / 2.5. Set to 0.15 for the model and 0.5 for constant
-velocity. Hypothesis E6: with the best rule, the model lowers the contacts (interval below 0). After the tuning I expect that it does **not**: the gain was two pushes of 69.
+be within 10 cm of where it will be in 0.5, 1, 1.5 or 2 s. ~~Thresholds from seed 71 (250 episodes, 69 pushes into the way, 0.10 m/s without the rule; contact / standing): no prediction 18.8 % /~~
+~~1.8 s; model at 0.1, 0.15, 0.2, 0.3, 0.4: 15.9 / 2.1, 15.9 / 2.0, 17.4 / 1.9, 18.8 / 1.8, 18.8 / 1.8; constant velocity at 0.5: 15.9 / 2.5. Set to 0.15 for the model and 0.5 for constant~~
+~~velocity.~~ **Withdrawn**, see below.
+Hypothesis E6: with the best rule, the model lowers the contacts (interval below 0). Expected, before and after the correction: it does **not**.
 
 **First counted runs withdrawn** (2027-01-01). Two faults in the simulation and the scoring, both found when results looked wrong:
 
@@ -192,12 +193,25 @@ velocity. Hypothesis E6: with the best rule, the model lowers the contacts (inte
 Withdrawn: the closed loop with seeds 61 to 64 (both distances) and the open loop with seeds 41 to 44 and 51 to 54. The models are trained again on data of the corrected
 twin. Everything is counted again on new seeds: closed loop 81 to 84, open loop 91 to 94 for the thresholds and 95 to 98 for the test. Hypotheses and pass conditions stay;
 E1 to E5 were written after 100 episodes of the faulty simulation, so they are guesses from wrong figures, kept as they are. Thresholds of the
-predictions are set again on seed 71. Two tests now cover the faults.
+predictions are set again on seed 71. Tests now cover the faults.
+
+Three checks were added before counting again, and all pass: (1) in an empty room erg walks through without a stop, in both scenes, with and without the rule; (2) fed with the
+true state in place of the sensors, the sensor path gives the same episodes as `true-last`, exactly; (3) with the true state erg stands only for what is in its way. The third
+found one more flaw: a cell counted as in the way up to 33 cm from erg's middle, half a cell more than the 10 cm beside it that were meant, so that erg waited for good for some things
+12 cm beside it. It is 28 cm now.
+
+Thresholds, seed 71 with the corrected simulation and the retrained models (contact / standing where nothing came, 69 pushes into the way): no prediction 21.7 % / 0.45 s; model
+at 0.03, 0.05, 0.07, 0.1: 17.4 / 1.44, 18.8 / 1.01, 20.3 / 0.74, 21.7 / 0.48, and above 0.1 as without a prediction; constant velocity at 0.3, 0.5: 18.8 / 0.50, 20.3 / 0.48 (at 0.2 erg never walks:
+that is the value of a cell nobody has seen). Set to 0.05 for the model and 0.3 for constant velocity. On this seed the model is no better than constant velocity.
+
+**How well erg's position has to be known for this** (empty room, 200 episodes per value; share in which erg stops for its own body, old scene / film's distances): 2 cm 0 / 0 %, 5 cm 0 / 0 %,
+8 cm 36 / 20 %, 10 cm 58 / 32 %, 15 cm 80 / 64 %. So **within 5 cm**.
 
 **Other places for the sensors**, with the seven at hand: every second one at 50 cm, all at 50 cm, a seventh on the short wall looking along erg's way, and both. A sensor
-at 50 cm sees a person's body over a box of 30 cm, and the box itself from 0.5 m on. On 120 episodes with seed 7 the person at a box was seen in 69 % of the time with all sensors
-level, 83 % with every second one or all raised, 95 % with the seventh; with nobody near, the detector fired in 21, 17, 14 and 40 % of the time. Same runs as above
-for "stops" and for the rule (seeds 61 to 64). Expected: E5 with every second sensor raised the rule has fewer contacts than with all level (interval below 0).
+at 50 cm sees a person's body over a box of 30 cm, and the box itself from 0.5 m on. ~~On 120 episodes with seed 7 the person at a box was seen in 69 % of the time with all sensors
+level, 83 % with every second one or all raised, 95 % with the seventh; with nobody near, the detector fired in 21, 17, 14 and 40 % of the time.~~ **Withdrawn**: erg's own ghost was in
+these readings too. Same runs as above
+for "stops" and for the rule (seeds 81 to 84). Expected: E5 with every second sensor raised the rule has fewer contacts than with all level (interval below 0).
 
 ## 5. If the sensors see too little: options with equipment at hand
 
