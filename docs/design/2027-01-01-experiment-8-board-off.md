@@ -1,6 +1,6 @@
 # Experiment 8: a corner board is switched off in the middle of a push
 
-Date: 2027-01-01. Status: written before the counted runs (section 3 is filled in after them). Written by an AI assistant (Claude Code). Simulated.
+Date: 2027-01-01. Status: counted; sections 1 and 2 were written before the runs. Written by an AI assistant (Claude Code). Simulated.
 
 ## 1. What happens
 
@@ -26,4 +26,23 @@ For the film a corner is chosen that passes O1.
 
 ## 3. Results
 
-To be filled in.
+1000 episodes, 255 pushes into erg's way per case, **without the waiting rule**:
+
+| off | contact | against all on, points | standing, difference | place known within 5 cm |
+|---|---:|---|---|---:|
+| none | 3.5 % | - | - (1.49 s) | 98.1 % |
+| `room0`, either way | 3.5 % | 0.0 | 0.00 s | 98.1 % |
+| `room3`, either way | 3.5 % | 0.0 | 0.00 s | 98.1 % |
+| `room5`, nobody takes over | 6.3 % | **+2.7 (+0.8 to +5.1)** | -0.16 s (-0.22 to -0.10) | **83.8 %** |
+| `room5`, taken over | 6.3 % | +2.7 (+0.8 to +4.7) | -0.16 s | 83.8 % |
+| `room2`, nobody takes over | 4.3 % | +0.8 (0.0 to +2.0) | +3.98 s (+3.81 to +4.14) | 89.5 % |
+| `room2`, taken over | 4.3 % | +0.8 (0.0 to +2.0) | +0.13 s (+0.10 to +0.15) | 93.0 % |
+
+- **O1 passes for `room0` and `room3` and fails for `room5`.** Its sensor is the one that sees erg and the person's push best; another board taking over the area does not bring the sensor back.
+- **O2 passes**: erg stops, safely. **O3 passes**: with the area taken over erg walks on.
+
+**With the waiting rule** the same: contacts 0 of 255 with all boards on and with `room0` or `room3` off; 1 with `room2` off; 3 with `room5` off (+1.2 points, 0.0 to +2.8). Standing: at most +0.05 s (upper end) for `room0` and `room3`, +2.71 s for
+`room2` with nobody taking over and +0.71 s taken over, -0.35 s for `room5`.
+
+**For the film: `room0` or `room3`.** They do almost nothing at that moment: not one push ends differently. So the film may say that the others go on, not that the system bears the loss of any board.
+All of this is with erg as a disc for the sensors; how well erg is found has to be measured again with its real shape (experiment 9).
