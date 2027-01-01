@@ -1,6 +1,6 @@
 # Experiment 6: lost radio messages
 
-Date: 2027-01-01. Status: written before the counted runs (section 4 is filled in after them). Written by an AI assistant (Claude Code). Simulated.
+Date: 2027-01-01. Status: sections 1 to 3 were written before the counted runs; the cases without the rule are still missing. Written by an AI assistant (Claude Code). Simulated.
 
 ## 1. What is known about the radio
 
@@ -41,4 +41,20 @@ The same cases without the waiting rule are reported beside it, because with the
 
 ## 4. Results
 
-To be filled in.
+With the waiting rule, 500 episodes and 117 pushes into erg's way per case. Differences against "nothing lost" with 95 % intervals:
+
+| lost | contacts | contact, points | standing where nothing came | standing, difference | place known within 5 cm |
+|---|---:|---|---:|---|---:|
+| nothing | 0 | - | 3.12 s | - | 97.1 % |
+| 1 % | 0 | 0.0 | 3.12 s | 0.00 s (-0.02 to +0.03) | 96.9 % |
+| 5 % | 0 | 0.0 | 3.04 s | -0.08 s (-0.17 to +0.01) | 96.4 % |
+| 20 % | 0 | 0.0 | 2.85 s | -0.27 s (-0.39 to -0.14) | 94.3 % |
+| 5 %, 5 in a row | 0 | 0.0 | 3.24 s | +0.13 s (-0.01 to +0.26) | 94.9 % |
+| 20 %, 5 in a row | 1 | +0.9 (0.0 to +2.6) | 3.23 s | +0.12 s (-0.08 to +0.31) | 87.5 % |
+
+**R1 to R5 pass by their conditions. The test is weak**: with the rule there are so few contacts that it could hardly fail. No contact in 117 pushes still fits a true share of up to about 3 %, which is as much as the condition allows.
+
+- With 20 % lost one by one erg stands *less*. That is not a gain: the boards notice less, so the rule holds erg back less often.
+- With 20 % lost in bursts erg's place is known only 87.5 % of the time, under the 95 % asked for in experiment 5. That is the first thing to suffer.
+
+The cases without the rule, which show more, are still being counted.
