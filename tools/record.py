@@ -25,22 +25,27 @@ from pathlib import Path
 
 BAUD = 921600
 FIELDS = ["d", "st", "sg", "sp", "nt", "am"]   # mm, status (5 and 9 are valid), sigma, signal, targets, ambient
+# the line: a tape on the floor, 1 m in front of the thing; erg would walk on it. The number: how often in 60 trials, half of them without a move
 KINDS = {
-    "push": "箱まで歩く → 止まる → かがむ → 箱を 1 m ほど押す",
-    "carry": "箱まで歩く → 止まる → かがむ → 箱を持ち上げて 1 m ほど運び、置く",
-    "chair": "椅子まで歩く → 止まる → 手をかける → 椅子を 1 m ほど動かす",
-    "pass": "箱のそばを歩いて通り過ぎる(止まらない)",
-    "touch": "箱まで歩く → 止まる → かがむ → 箱に触る → 動かさずに離れる",
-    "chair-touch": "椅子まで歩く → 止まる → 手をかける → 動かさずに離れる",
+    "push-across": (10, "箱まで歩く → 止まる → かがむ → 箱を、線を**越える**まで押す(1.5 m)"),
+    "push-short": (6, "箱まで歩く → 止まる → かがむ → 箱を線の方へ押し、線の**手前 30 cm で止める**"),
+    "push-along": (6, "箱まで歩く → 止まる → かがむ → 箱を、線と**平行に** 1 m 押す"),
+    "carry": (4, "箱まで歩く → 止まる → かがむ → 箱を持ち上げ、線を越えて運び、置く"),
+    "chair": (4, "椅子まで歩く → 止まる → 手をかける → 椅子を、線を越えるまで動かす"),
+    "pass": (8, "箱のそばを歩いて通り過ぎる(止まらない)"),
+    "touch": (16, "箱まで歩く → 止まる → かがむ → 箱に触る → **動かさずに**離れる"),
+    "chair-touch": (6, "椅子まで歩く → 止まる → 手をかける → **動かさずに**離れる"),
 }
-MOVES = ("push", "carry", "chair")
+MOVES = ("push-across", "push-short", "push-along", "carry", "chair")
+SPEEDS = ("ゆっくり(1 m を 3 秒)", "ふつう(1 m を 2 秒)")     # 0.33 and 0.5 m/s
 
 
-def order(each, seed):
-    """Every kind `each` times, in an order drawn from the seed."""
-    out = [k for k in KINDS for _ in range(each)]
-    random.Random(seed).shuffle(out)
-    return out
+def order(trials, seed):
+    """(kind, speed) for every trial, in an order drawn from the seed; fewer trials are the first of the same order."""
+    draw = random.Random(seed)
+    out = [(k, SPEEDS[i % 2] if k in MOVES else "") for k, (n, _) in KINDS.items() for i in range(n)]
+    draw.shuffle(out)
+    return out[:trials]
 
 
 class Fake:
@@ -214,7 +219,7 @@ def wall(a):
 
 
 def trial(a):
-    plan, out = order(a.each, a.seed), Path(a.out)
+    plan, out = order(a.trials, a.seed), Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     seconds = a.seconds or 12
     done = lambda k: list(out.glob(f"t{k:03d}-*.json"))
@@ -226,7 +231,8 @@ def trial(a):
     print(f"\n全部で {len(plan)} 回、残り {len(todo)} 回。1 回 {seconds} 秒。「始め!」のあとに動き始めます。")
     for k in todo:
         while True:
-            print(f"\n[{k + 1}/{len(plan)}] {KINDS[plan[k]]}")
+            kind, speed = plan[k]
+            print(f"\n[{k + 1}/{len(plan)}] {KINDS[kind][1].replace('**', '')}" + (f"\n  速さ: {speed}" if speed else ""))
             if ask("  物を元の場所に戻し、準備ができたら Enter(やめるときは q): ", a) == "q":
                 print("ここまでを保存しました。同じコマンドで続きから始まります。")
                 [x.close() for x in links.values()]
@@ -244,11 +250,11 @@ def trial(a):
             if ask("  終わり。言われたとおりに動けましたか? はい=Enter、やり直し=r: ", a) == "r":
                 continue
             break
-        stem = f"t{k:03d}-{plan[k]}"
+        stem = f"t{k:03d}-{kind}"
         for n, r in rows.items():
             save(out / f"{stem}-{n}.csv", r)
         # written last: a trial counts as done only when its frames are on the disk
-        (out / f"{stem}.json").write_text(json.dumps({"trial": k, "kind": plan[k], "moves": plan[k] in MOVES, "started": start, "seconds": seconds, "seed": a.seed, "sensors": list(rows), "fake": a.fake}), encoding="utf-8")
+        (out / f"{stem}.json").write_text(json.dumps({"trial": k, "kind": kind, "speed": speed, "moves": kind in MOVES, "started": start, "seconds": seconds, "seed": a.seed, "sensors": list(rows), "fake": a.fake}), encoding="utf-8")
     [x.close() for x in links.values()]
     print("\n全部終わりました。次は: python tools/record.py check")
 
@@ -291,8 +297,8 @@ def check(a):
             if lines < 0.8 * 15 * m["seconds"]:
                 print(f"足りない: {f.name}({lines} フレーム)")
                 bad += 1
-    for k, text in KINDS.items():
-        print(f"{count.get(k, 0):3d} 回  {text}")
+    for k, (n, text) in KINDS.items():
+        print(f"{count.get(k, 0):3d} / {n:2d} 回  {text.replace('**', '')}")
     print(f"合計 {sum(count.values())} 回。" + (f"問題のあるファイル {bad} 個。" if bad else "問題なし。"))
     sys.exit(1 if bad or not count else 0)
 
@@ -316,7 +322,7 @@ def main():
     p.add_argument("what", choices=["ports", "wall", "trial", "marks", "check"])
     p.add_argument("--ports", nargs="+")
     p.add_argument("--out", default="recordings/day1")
-    p.add_argument("--each", type=int, default=10, help="各動作の回数")
+    p.add_argument("--trials", type=int, default=60, help="回数(60 まで)")
     p.add_argument("--marks", type=int, default=6, help="床の印の数")
     p.add_argument("--seed", type=int, default=12)
     p.add_argument("--seconds", type=float, default=0)

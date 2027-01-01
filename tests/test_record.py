@@ -22,27 +22,29 @@ class Recorder(unittest.TestCase):
         self.addCleanup(self.tmp.cleanup)
 
     def test_half_of_the_trials_are_no_moves_and_the_order_is_fixed(self):
-        plan = record.order(10, 12)
+        plan = record.order(60, 12)
         self.assertEqual(len(plan), 60)
-        self.assertEqual(sum(k in record.MOVES for k in plan), 30)
-        self.assertEqual(plan, record.order(10, 12))
-        self.assertNotEqual(plan, record.order(10, 13))
+        self.assertEqual(sum(k in record.MOVES for k, _ in plan), 30)
+        self.assertEqual(plan[:20], record.order(20, 12))
+        self.assertNotEqual(plan, record.order(60, 13))
+        # a day cut short after half of the trials still has of everything
+        self.assertGreaterEqual(min(sum(k == kind for k, _ in plan[:30]) for kind in ("push-across", "push-short", "push-along", "touch", "pass")), 2)
 
     def test_stops_goes_on_and_repeats_a_trial(self):
         # one trial; the second is done again once; then stop
-        r = run(self.out, "trial", "--each", "1", "--seconds", "2", "--ports", "X", "Y", answers="\n\n\nr\n\n\nq\n")
+        r = run(self.out, "trial", "--trials", "6", "--seconds", "2", "--ports", "X", "Y", answers="\n\n\nr\n\n\nq\n")
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertEqual(len(list(self.out.glob("t*.json"))), 2)
-        r = run(self.out, "trial", "--each", "1", "--seconds", "2", "--ports", "X", "Y", "--yes")
+        r = run(self.out, "trial", "--trials", "6", "--seconds", "2", "--ports", "X", "Y", "--yes")
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertIn("残り 4 回", r.stdout)
-        kinds = sorted(json.loads(f.read_text())["kind"] for f in self.out.glob("t*.json"))
-        self.assertEqual(kinds, sorted(record.KINDS))
+        kinds = [json.loads(f.read_text())["kind"] for f in sorted(self.out.glob("t*.json"))]
+        self.assertEqual(kinds, [k for k, _ in record.order(6, 12)])
         self.assertEqual(len(list(self.out.glob("t*.csv"))), 12)
         self.assertEqual(run(self.out, "check").returncode, 0)
 
     def test_check_finds_a_cut_file(self):
-        run(self.out, "trial", "--each", "1", "--seconds", "2", "--ports", "X", "--yes")
+        run(self.out, "trial", "--trials", "6", "--seconds", "2", "--ports", "X", "--yes")
         f = next(self.out.glob("t*-A.csv"))
         f.write_text("\n".join(f.read_text().splitlines()[:5]))
         r = run(self.out, "check")
