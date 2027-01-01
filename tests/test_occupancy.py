@@ -68,6 +68,18 @@ class Occupancy(unittest.TestCase):
         p = torch.tensor([[self.c.occ_probability(v) for v in m[:50]] for m in maps])
         self.assertLess((p - torch.sigmoid(mine[:, :50] - 1.386)).abs().max().item(), 1e-5)
 
+    def test_ergs_own_edge_is_left_out_and_a_thing_beyond_it_is_not(self):
+        s, erg = self.sensor(0.5, 1.0, 0), (C.c_float * 2)(2.0, 1.0)
+        half = math.sin(math.pi / 32)
+        for z in (3, 4):                                          # the two middle zones, straight at erg
+            a = ((z + 0.5) / 8 - 0.5) * math.pi / 4
+            for gap in (0.0, 0.05, 0.10, 0.20, 0.30, 0.40):       # the reading ends this far in front of erg's edge
+                r = 1.5 - 0.18 - gap
+                away = math.hypot(0.5 + r * math.cos(a) - 2.0, r * math.sin(a))
+                cells = (C.c_uint8 * (w.NX * w.NY))()
+                self.c.occ_evidence(C.byref(s), F8(*[r] * 8), U8(*[int(k != z) for k in range(8)]), erg, cells)
+                self.assertEqual(any(c & 2 for c in cells), away >= 0.23 + r * half, (z, gap))
+
     def columns(self, s, at):
         """at(row, column) -> distance along the ray in mm, or None for no valid reading."""
         mm, st = (C.c_int16 * 64)(), (C.c_uint8 * 64)()
@@ -84,6 +96,12 @@ class Occupancy(unittest.TestCase):
         elevation = [((k + 0.5) / 8 - 0.5) * math.pi / 4 for k in range(8)]
         floor = lambda row: 100 / math.sin(-elevation[row]) if elevation[row] < 0 and 0.1 / math.sin(-elevation[row]) < 3.5 else None
         r, no = self.columns(s, lambda row, c: floor(row))
+        self.assertEqual(no, [1] * 8)
+
+        # a table's edge 2 m away and 0.6 to 0.9 m high: erg walks under it
+        over = lambda row, c: 2000 / math.cos(elevation[row]) if 0.6 < 0.1 + 2 * math.tan(elevation[row]) < 0.9 else floor(row)
+        self.assertTrue(any(over(row, 0) and not floor(row) for row in range(8)))
+        r, no = self.columns(s, over)
         self.assertEqual(no, [1] * 8)
 
         def box(row, c):                                          # its face 1 m away, 0.3 m high, in columns 2 to 4
