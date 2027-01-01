@@ -62,13 +62,14 @@ SEVENTH = (0.35, 1.35, 0)
 
 
 def run(name, n, seed, film, layout="level", predict=None, threshold=0.5, empty=False, perfect=False, off=0.0, wider=0.0, idle=0.0, furniture=False, finder=None, body=None,
-        seventh_at=None):
+        seventh_at=None, watch=None):
     """predict: None, "constant velocity", or a model (chain.SnModel). erg then also stops when something is predicted, above the threshold, to
     be within 10 cm of it at the time it would be there. empty: nothing in the room. perfect: the true state in place of the sensors.
     wider: m, added to the 10 cm beside erg and to the view ahead. idle: waits of 1 s at random, this many per second of walking. Both are controls
     that stand without predicting. off: m, how far erg is from where the devices think it is, in a random direction, the same all the time.
     finder(start, seed): what the devices find out about erg's place (correct.Finder); without it they know it. body(start, seed): erg's walking body
-    (body.Bodies); without it erg is a point that follows its command exactly. seventh_at: another place for the seventh sensor."""
+    (body.Bodies); without it erg is a point that follows its command exactly. seventh_at: another place for the seventh sensor.
+    watch: called after every step with what there is to see (film.py)."""
     speed, stops, rule, keep = {**POLICIES, **LATER}[name]
     raised, seventh = LAYOUTS[layout]
     w.SENSORS = SIX + [seventh_at or SEVENTH] * (seventh or seventh_at is not None)
@@ -132,6 +133,8 @@ def run(name, n, seed, film, layout="level", predict=None, threshold=0.5, empty=
         if finder:
             finder.walk_on()
         wd.erg = place
+        if watch:
+            watch(dict(t=wd.t, wd=wd, now=now, later=later, found=finder.at if finder else place, v=v, body=body))
         wd.t += P.DT
         now_hit = (wd.gap(wd.t) <= 0) & ~hit
         hit_speed = torch.where(now_hit, v, hit_speed)

@@ -62,7 +62,7 @@ Simulated, seeds 121 to 124, 1000 episodes and 247 pushes into erg's way per roo
 - **B2 passes**: 96.1 and 96.6 %, at least 95.6 % on every seed. In 4.4 and 2.6 % of the episodes it was under 80 %.
 - **B3 passes**: at most 5 cm off its line in 96.9 and 98.8 % of the episodes, never more than 6.2 cm.
 - **B4 passes**: -0.4 points (-1.2 to 0.0) and 0.0 points. None of 247 pushes per room does not mean never: up to about 1.2 % would still be likely to show none (95 %).
-- **B5**: see below.
+- **B5 passes**: no stop in 200 episodes in the empty room (only the 0.13 s in which it starts to walk).
 
 The body stands less than the point (0.24 to 0.30 s), probably because it walks slower and comes later to where things happen. In this scene the contacts are so few, with the rule, that it cannot tell good predictions from bad ones; experiments 3 and 4 do that without the rule.
 What this shows is that erg's real walking and being found by the sensors do not break the chain.
@@ -73,3 +73,10 @@ The demo does not wait for late messages, so its plan is made with `dyne partiti
 session that works on dyne). **The boards therefore compute 10 steps per second.** Then dyne has a plan for each of the 8 possible losses. Predicting every 0.1 s is enough (T1), and erg is found as well as before (98.5 and 98.6 %, 200 episodes each, seed 76). Not done yet:
 the whole closed loop at 10 steps/s, and the time of a step on a real board. Traffic, computed: 50.4 kB/s divided, 8.6 kB/s gathered on one device.
 
+
+## 5. A film of one episode
+
+`sim/film.py` draws one episode in real time: the room with erg's walking body, and beside it what the boards know. Every picture says that it is a simulation. Seed 132, episode 46, was **picked** because erg touches the chair in it without prediction and
+without the rule, and not with them. On seeds 130 to 133 (60 episodes each, walking body, furniture room) that version touched something in 6 of 67 pushes into erg's way, the full one in 0 of 67. In the pictures things can pass through each other
+(the chair and the piece of furniture): the simulation does not let them collide.
+"""
