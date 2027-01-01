@@ -175,6 +175,9 @@ Expected before the counted runs (after 100 episodes with seed 802): E1 the rule
 behind" costs less standing than the full rule, at no more than 5 points more contacts; E3 slower walking lowers contacts more than the rule does, because the
 sensors often do not see a person behind a box; E4 with the film's distances, stopping with the rule has contacts in at most 5 % of the pushes into the way.
 
+**Added after the first counted runs were seen** (things from 0.5 m, level sensors): the rule, and the rule "only behind", at 0.10 m/s, on the same episodes. Chosen because the
+rule and slow walking each halved the contacts. A result of these two is a hint for the next experiment, not a test.
+
 **Other places for the sensors**, with the seven at hand: every second one at 50 cm, all at 50 cm, a seventh on the short wall looking along erg's way, and both. A sensor
 at 50 cm sees a person's body over a box of 30 cm, and the box itself from 0.5 m on. On 120 episodes with seed 7 the person at a box was seen in 69 % of the time with all sensors
 level, 83 % with every second one or all raised, 95 % with the seventh; with nobody near, the detector fired in 21, 17, 14 and 40 % of the time. Same runs as above

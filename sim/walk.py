@@ -1,6 +1,6 @@
 """Experiment 3, closed loop along erg's way: what the rules give and what they cost.
 
-    python sim/walk.py --n 250 --seed S [--film] [--layouts] [--out FILE.npz]
+    python sim/walk.py --n 250 --seed S [--film] [--layouts | --later] [--out FILE.npz]
 
 erg walks along its line and may slow down or stop; it does not go around. It sees only what the room's devices see, 4 frames (0.26 s)
 old. All policies meet the same episodes. Written by an AI assistant (Claude Code), 2027-01-01.
@@ -28,6 +28,11 @@ POLICIES = {
     "rule only if the person is behind the thing": (0.15, True, "behind", 0.15),
     "rule: slows down to 0.05 m/s": (0.15, True, "slow", 0.15),
 }
+# chosen after the counted runs of the policies above
+LATER = {
+    "rule, at 0.10 m/s": (0.10, True, "wait", 0.15),
+    "rule only if the person is behind the thing, at 0.10 m/s": (0.10, True, "behind", 0.15),
+}
 
 
 def standing(seen, dwell, y):
@@ -53,7 +58,7 @@ SEVENTH = (0.35, 1.35, 0)
 
 
 def run(name, n, seed, film, layout="level"):
-    speed, stops, rule, keep = POLICIES[name]
+    speed, stops, rule, keep = {**POLICIES, **LATER}[name]
     raised, seventh = LAYOUTS[layout]
     w.SENSORS = SIX + [SEVENTH] * seventh
     wd, seen, views = P.Person(n, seed, around=True, film=film), W.Seen(n), []
@@ -96,13 +101,14 @@ def main():
     p.add_argument("--n", type=int, default=250)
     p.add_argument("--seed", type=int, default=1)
     p.add_argument("--layouts", action="store_true", help="two policies with every placing of the sensors")
+    p.add_argument("--later", action="store_true", help="the policies chosen after the first counted runs")
     p.add_argument("--film", action="store_true", help="the distances and speeds proposed for the film (person.py)")
     p.add_argument("--out")
     a = p.parse_args()
     torch.set_num_threads(1)
     torch.set_grad_enabled(False)
     out = {}
-    runs = [(p_, l) for l in LAYOUTS for p_ in ("stops for what is in its way", "rule: waits before the track")] if a.layouts else [(p_, "level") for p_ in POLICIES]
+    runs = [(p_, l) for l in LAYOUTS for p_ in ("stops for what is in its way", "rule: waits before the track")] if a.layouts else [(p_, "level") for p_ in (LATER if a.later else POLICIES)]
     for policy, layout in runs:
         r, wd = run(policy, a.n, a.seed, a.film, layout)
         name = f"{policy} / {layout}" if a.layouts else policy
