@@ -20,6 +20,13 @@ networks:
   - {id: pc3, kind: wireless, latency_s: 0.005, devices: [room3, pc]}
   - {id: pc4, kind: wireless, latency_s: 0.005, devices: [room4, pc]}
   - {id: pc5, kind: wireless, latency_s: 0.005, devices: [room5, pc]}
+  - {id: seventh0, kind: wireless, latency_s: 0.005, devices: [room6, room0]}
+  - {id: seventh1, kind: wireless, latency_s: 0.005, devices: [room6, room1]}
+  - {id: seventh2, kind: wireless, latency_s: 0.005, devices: [room6, room2]}
+  - {id: seventh3, kind: wireless, latency_s: 0.005, devices: [room6, room3]}
+  - {id: seventh4, kind: wireless, latency_s: 0.005, devices: [room6, room4]}
+  - {id: seventh5, kind: wireless, latency_s: 0.005, devices: [room6, room5]}
+  - {id: pc6, kind: wireless, latency_s: 0.005, devices: [room6, pc]}
 devices:
   - {id: room0, class: mcu, location: site, pos: [0.672, 0.35, 0.1], sensors: [distance]}
   - {id: room1, class: mcu, location: site, pos: [2.017, 0.35, 0.1], sensors: [distance]}
@@ -28,3 +35,4 @@ devices:
   - {id: room4, class: mcu, location: site, pos: [2.017, 2.284, 0.1], sensors: [distance]}
   - {id: room5, class: mcu, location: site, pos: [3.361, 2.284, 0.1], sensors: [distance]}
   - {id: pc, class: cpu, location: site, pos: [4.0, 0.1, 0.7], parts: false}
+  - {id: room6, class: mcu, location: site, pos: [0.35, 1.35, 0.1], sensors: [distance], parts: false}

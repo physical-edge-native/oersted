@@ -138,4 +138,12 @@ no part. The areas are 5, 4 and 5 patches wide and 5 and 4 deep; dyne chose area
 | 1.2 m | 4 patches | `structure_native` | yes | 65 kB/s |
 | 2.3 m (as first simulated) | 8 patches | `distributed` | no | 125 kB/s |
 
-At 15.4 steps/s, without the sensors' evidence. To and from the global model: 1.8 kB/s. dyne also plans for the loss of each device. Without one of the two boards in the middle the two ends have to talk to each other, and the plan is then `distributed`.
+At 15.4 steps/s, without the sensors' evidence. To and from the global model: 1.8 kB/s. The evidence, sent only to the boards whose cells a sensor can see, adds 10.7 kB/s (dyne at d622822).
+
+| traffic in all, computed by dyne | |
+|---|---:|
+| when divided among the boards | 77.5 kB/s |
+| gathered on one device | 13.2 kB/s |
+
+**So dividing costs about six times the traffic of sending all evidence to one computer.** The boards exchange whole maps of their neighbourhood at every step; sending only cells that changed has not been tried. The film and the talk must not say that dividing saves traffic here.
+"Neighbours only" is said of the parts of the model. The seventh sensor's board has no part and sends what it sees to all six. dyne also plans for the loss of each device. Without one of the two boards in the middle the two ends have to talk to each other, and the plan is then `distributed`.
