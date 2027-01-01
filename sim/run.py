@@ -10,6 +10,7 @@ import numpy as np
 import torch
 
 import chain
+import pose
 import world as w
 
 WARM = 30           # frames before erg starts (3 s): the twin is there when erg arrives
@@ -22,6 +23,8 @@ p.add_argument("--pred"); p.add_argument("--obs")
 p.add_argument("--n", type=int, default=1000); p.add_argument("--seed", type=int, default=1)
 p.add_argument("--delay", type=int, default=0); p.add_argument("--loss", type=float, default=0.0)
 p.add_argument("--pose-error", type=float, default=0.0, help="standard deviation, cm and degrees, constant in an episode")
+p.add_argument("--pose", choices=["true", "track", "reckon", "both"], default="true", help="how erg knows where it is (pose.py)")
+p.add_argument("--worse", type=float, default=1.0, help="factor on the assumed errors of reckon")
 p.add_argument("--every", type=int, default=1, help="frames from one set of tokens to the next (1: 10 per second)")
 p.add_argument("--out")
 a = p.parse_args()
@@ -35,6 +38,7 @@ err_y = math.radians(a.pose_error) * torch.randn(a.n, generator=extra)
 pred = chain.SnModel(a.pred) if a.condition.startswith("twin-model") else None
 obs = chain.SnModel(a.obs) if a.condition.endswith("-model") and a.condition.startswith("twin") else None
 steer = chain.Controller()
+where = pose.Pose(a.pose, wd, torch.Generator().manual_seed(a.seed + 900), a.worse) if a.pose != "true" else None
 if obs or pred:
     owner = (obs or pred).part                           # the device that sends a patch's token
 else:
@@ -62,14 +66,16 @@ def tokens():
 
 
 sensing = a.condition.startswith("twin")
-frames, sent = [], []
+frames, sent, off_p, off_y = [], [], [], []
 held = torch.zeros(a.n, w.N_PATCH, 4)
 stamp = torch.full((a.n, w.N_PATCH), -999)
 hit = torch.zeros(a.n, dtype=torch.bool); done = hit.clone()
 when = torch.full((a.n,), float("nan")); nearest = torch.full((a.n,), 9.0)
 for k in range(WARM + LIMIT):
     if sensing:
-        wd.sense(wd.erg + err_p)
+        frame = wd.sense(where.p if where else wd.erg + err_p)
+        if where:
+            where.seen(frame)
         frames = (frames + [wd.twin()[0]])[-11:]
     if len(frames) == 11 or not sensing:
         if k % a.every == 0:
@@ -85,13 +91,18 @@ for k in range(WARM + LIMIT):
         old = (age > OLD).float() * 0.3 * age * w.DT / chain.CAP
         tok = torch.cat([(held[..., :3] - old[..., None]).clamp(min=0), held[..., 3:]], -1)
         tok = torch.where((age > UNKNOWN)[..., None], torch.tensor(0.0), tok)
-        cmd = steer(tok, wd.erg + err_p, wd.yaw + err_y, wd.goal)
+        cmd = steer(tok, where.p, where.yaw, wd.goal) if where else steer(tok, wd.erg + err_p, wd.yaw + err_y, wd.goal)
         cmd = torch.where((age.min(1).values > UNKNOWN)[:, None], torch.tensor(0.0), cmd)
         cmd = torch.where((hit | done)[:, None], torch.tensor(0.0), cmd)
+    live = ~(hit | done)
     wd.move(cmd)
+    if where:
+        where.moved(cmd)
+        if k >= WARM:
+            off_p.append(torch.where(live, (where.p - wd.erg).norm(dim=-1), torch.tensor(float("nan"))))
+            off_y.append(torch.where(live, torch.remainder(where.yaw - wd.yaw + math.pi, 2 * math.pi).sub(math.pi).abs(), torch.tensor(float("nan"))))
     if k >= WARM:
         gap = wd.gap(wd.t)
-        live = ~(hit | done)
         nearest = torch.where(live, torch.minimum(nearest, gap), nearest)
         hit |= live & (gap <= 0)
         arrived = live & ~hit & ((wd.erg - wd.goal).norm(dim=-1) < 0.2)
@@ -99,7 +110,12 @@ for k in range(WARM + LIMIT):
         done |= arrived
         if bool((hit | done).all()):
             break
-name = a.condition + (f"+delay{a.delay}" if a.delay else "") + (f"+loss{a.loss}" if a.loss else "") + (f"+pose{a.pose_error:g}" if a.pose_error else "") + (f"+every{a.every}" if a.every > 1 else "")
+name = a.condition + (f"+delay{a.delay}" if a.delay else "") + (f"+loss{a.loss}" if a.loss else "") + (f"+pose{a.pose_error:g}" if a.pose_error else "") + (f"+every{a.every}" if a.every > 1 else "") + (f"+{a.pose}" if where else "") + (f"+worse{a.worse:g}" if a.worse != 1 else "")
 print(f"{name:32s} n {a.n}  collision {100 * hit.float().mean():5.1f} %  goal {100 * done.float().mean():5.1f} %  neither {100 * (~hit & ~done).float().mean():5.1f} %  median time {when.nanmedian():.1f} s")
+errors = {}
+if where:
+    errors = {"position": torch.stack(off_p).numpy(), "heading": torch.stack(off_y).numpy()}
+    q = [np.nanpercentile(v, [50, 90]) * f for v, f in zip(errors.values(), (100, 180 / math.pi))]
+    print(f"{'':32s} position error median {q[0][0]:.1f} cm, 90th percentile {q[0][1]:.1f} cm; heading {q[1][0]:.1f} and {q[1][1]:.1f} degrees")
 if a.out:
-    np.savez(a.out, hit=hit.numpy(), done=done.numpy(), when=when.numpy(), nearest=nearest.numpy())
+    np.savez(a.out, hit=hit.numpy(), done=done.numpy(), when=when.numpy(), nearest=nearest.numpy(), **errors)

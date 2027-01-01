@@ -16,6 +16,8 @@ import chain  # noqa: E402
 import places  # noqa: E402
 import world as w  # noqa: E402
 
+torch.set_num_threads(1)   # many small tensors: more threads only wait for each other
+
 
 class Tokens(unittest.TestCase):
     def test_clearance_equals_a_plain_loop_over_all_cells(self):

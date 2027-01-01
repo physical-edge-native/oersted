@@ -1,6 +1,7 @@
 # Experiment 2: how erg knows where it is
 
-Date: 2027-01-01. Issue: #1. Written by an AI assistant (Claude Code). Status: hypotheses; **nothing below has been run**.
+Date: 2027-01-01. Issue: #1. Written by an AI assistant (Claude Code). Status: hypotheses, committed before any counted run (#1); the methods are in
+`sim/pose.py` (#7), tried out on seed 900 only.
 
 Tokens belong to places in the room, so an error in erg's position or heading makes it read the wrong tokens. erg has no sensor for the
 room and no compass.

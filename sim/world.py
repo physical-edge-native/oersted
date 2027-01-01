@@ -159,6 +159,7 @@ class World:
         where = self.erg if believed is None else believed
         under = (CELLS - where[:, None]).norm(dim=-1) < ERG_R + 0.1
         self.logodds = torch.where(under, torch.tensor(0.0), self.logodds)
+        return pos, th, r, nothing
 
     def twin(self):
         """(probability that each cell is occupied, 1 where the cell was seen in the last second). A cell without
