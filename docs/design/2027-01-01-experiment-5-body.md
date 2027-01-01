@@ -70,7 +70,9 @@ What this shows is that erg's real walking and being found by the sensors do not
 ## 4. How often the boards compute
 
 The demo does not wait for late messages, so its plan is made with `dyne partition --mode realtime`. At 15.4 steps/s a board could not take over a second area when a board is lost (0.093 s per step by the estimated count of operations, against 0.065 s; found by the
-session that works on dyne). **The boards therefore compute 10 steps per second.** Then dyne has a plan for each of the 8 possible losses. Predicting every 0.1 s is enough (T1), and erg is found as well as before (98.5 and 98.6 %, 200 episodes each, seed 76). Not done yet:
+session that works on dyne). **The boards therefore compute 10 steps per second.** Then dyne has a plan for each of the 8 possible losses. Predicting every 0.1 s is enough (T1), and erg is found as well as before (98.5 and 98.6 %, 200 episodes each, seed 76). **Correction, 2027-01-01:** the 0.093 s rest
+on a count of operations and are far too low: the boards' session estimates about 1.4 s per step for the full search of shifts (dyne#656, no board ran it). 10 steps per second need the short search of experiment 4, G8. Whether a board can then
+also take over a second area is open again. Not done yet:
 the whole closed loop at 10 steps/s, and the time of a step on a real board. Traffic, computed: 50.4 kB/s divided, 8.6 kB/s gathered on one device.
 
 
