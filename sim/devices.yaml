@@ -1,0 +1,12 @@
+# The six room devices of the demo (docs/design/2027-01-01-demo.md, section 2), for `dyne partition` and `convert_recorded`.
+# Positions as on 2026-11-20; flops, memory, bandwidth are dyne's defaults for the class, not measurements.
+version: 1
+networks:
+  - {id: room_wifi, kind: wireless, latency_s: 0.005, devices: [room0, room1, room2, room3, room4, room5]}
+devices:
+  - {id: room0, class: mcu, location: site, pos: [0.672, 0.35, 0.1], sensors: [distance]}
+  - {id: room1, class: mcu, location: site, pos: [2.017, 0.35, 0.1], sensors: [distance]}
+  - {id: room2, class: mcu, location: site, pos: [3.1, 0.35, 0.1], sensors: [distance]}
+  - {id: room3, class: mcu, location: site, pos: [0.672, 2.284, 0.1], sensors: [distance]}
+  - {id: room4, class: mcu, location: site, pos: [2.017, 2.284, 0.1], sensors: [distance]}
+  - {id: room5, class: mcu, location: site, pos: [3.361, 2.284, 0.1], sensors: [distance]}

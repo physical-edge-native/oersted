@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Checks run by CI on Linux, macOS and Windows, and locally, with no hardware.
 # The standard files exist, relative links in Markdown files resolve, and the unit tests pass (once there are any).
-# Requires: bash and Python 3 (python3, or python on Windows).
+# Requires: bash, Python 3 (python3, or python on Windows) and the packages of requirements.txt (torch for the CPU, numpy).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
