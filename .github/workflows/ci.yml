@@ -8,6 +8,11 @@ on:
 permissions:
   contents: read
 
+# a newer push to a pull request replaces its run that is waiting or going; a run on main is never cancelled
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   check:
     name: checks (${{ matrix.os }})
