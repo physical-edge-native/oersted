@@ -1,5 +1,7 @@
 //! Six boards per episode, each with its area of the room, that exchange cells once per step; what a neighbour sends is used one step
 //! later. Called from `sim/boards.py`. Written by an AI assistant (Claude Code), 2027-01-01.
+use std::ptr::null;
+
 use motion_actor::{Area, Board, Setting};
 
 const NX: usize = 14;
@@ -74,28 +76,46 @@ pub extern "C" fn boards_new(episodes: usize, step_ms: i32, back: usize, oldest:
 /// `cells` has episodes x 1134 bytes, `out` episodes x 4 x 1134.
 #[no_mangle]
 pub unsafe extern "C" fn boards_step(all: *mut Rooms, cells: *const u8, out: *mut u8) {
+    step_all(all, cells, null(), null(), out, false)
+}
+
+/// As [`boards_step`], with messages that are lost and boards that are off, and every board's prediction on its own.
+///
+/// # Safety
+/// `arrive` has episodes x 6 x 6 bytes, 0 where the receiver (first) does not get what the sender (second) sends in this step; `on` has
+/// episodes x 6 bytes, 0 for a board that is off; `out` has episodes x 6 x 4 x 1134 bytes.
+#[no_mangle]
+pub unsafe extern "C" fn boards_step_lossy(all: *mut Rooms, cells: *const u8, arrive: *const u8, on: *const u8, out: *mut u8) {
+    step_all(all, cells, arrive, on, out, true)
+}
+
+unsafe fn step_all(all: *mut Rooms, cells: *const u8, arrive: *const u8, on: *const u8, out: *mut u8, apart: bool) {
     let all = &mut *all;
     let n = all.rooms.len();
-    let (cells, out) = (std::slice::from_raw_parts(cells, n * CELLS), std::slice::from_raw_parts_mut(out, n * 4 * CELLS));
+    let parts = if apart { 6 } else { 1 };
+    let (cells, out) = (std::slice::from_raw_parts(cells, n * CELLS), std::slice::from_raw_parts_mut(out, n * parts * 4 * CELLS));
+    let get = |p: *const u8, i: usize| p.is_null() || *p.add(i) != 0;
     let step = all.step;
     for (e, room) in all.rooms.iter_mut().enumerate() {
         let mut fresh: Vec<Vec<Sent>> = room.near.iter().map(|x| x.iter().map(|_| None).collect()).collect();
         // every board's picture first, then the cells to its neighbours, then the search: as the boards do it by the clock
-        for a in 0..room.boards.len() {
+        for a in (0..room.boards.len()).filter(|a| get(on, e * 6 + a)) {
             assert!(room.boards[a].begin(step, &cut(area(a, all.whole), &cells[e * CELLS..(e + 1) * CELLS])));
         }
-        for a in 0..room.boards.len() {
+        for a in (0..room.boards.len()).filter(|a| get(on, e * 6 + a)) {
             for (l, &to) in room.near[a].iter().enumerate() {
                 let mut buffer = vec![0u8; CELLS];
                 let k = room.boards[a].cells_for(l, &mut buffer);
                 buffer.truncate(k);
                 let back = room.near[to].iter().position(|&x| x == a).unwrap();
-                fresh[to][back] = Some(buffer);
+                if get(arrive, e * 36 + to * 6 + a) {
+                    fresh[to][back] = Some(buffer);
+                }
             }
         }
-        let ahead = &mut out[e * 4 * CELLS..(e + 1) * 4 * CELLS];
+        let ahead = &mut out[e * parts * 4 * CELLS..(e + 1) * parts * 4 * CELLS];
         ahead.fill(0);
-        for a in 0..room.boards.len() {
+        for a in (0..room.boards.len()).filter(|a| get(on, e * 6 + a)) {
             let b = &mut room.boards[a];
             for l in 0..room.near[a].len() {
                 if let Some(c) = &room.sent[a][l] {
@@ -105,7 +125,9 @@ pub unsafe extern "C" fn boards_step(all: *mut Rooms, cells: *const u8, out: *mu
                 all.draw ^= all.draw >> 7;
                 all.draw ^= all.draw << 17;
                 if all.draw % 1000 >= all.late as u64 {
-                    assert!(b.take_cells(l, step, fresh[a][l].as_ref().unwrap()), "a message does not fit");
+                    if let Some(c) = &fresh[a][l] {
+                        assert!(b.take_cells(l, step, c), "a message does not fit");
+                    }
                 }
             }
             let (_, left) = b.search(all.limit);
@@ -117,7 +139,8 @@ pub unsafe extern "C" fn boards_step(all: *mut Rooms, cells: *const u8, out: *mu
                 all.count[3] += waiting;
             }
             for (h, &ms) in AHEAD_MS.iter().enumerate() {
-                b.predict(ms, &mut ahead[h * CELLS..(h + 1) * CELLS]); // the larger value stays
+                let at = (if apart { a * 4 } else { 0 } + h) * CELLS;
+                b.predict(ms, &mut ahead[at..at + CELLS]); // the larger value stays
             }
         }
         room.sent = fresh;

@@ -54,6 +54,30 @@ class Boards(unittest.TestCase):
             same.append(torch.equal(a, c))
         self.assertFalse(all(same))
 
+    def test_nothing_lost_and_all_on_is_the_same_and_a_board_that_is_off_says_nothing(self):
+        import radio
+        g = torch.Generator().manual_seed(3)
+        plain, whole = boards.OnBoards(700), radio.Whole(1, torch.zeros(1, 2), 1)
+        off = radio.Whole(1, torch.zeros(1, 2), 1, board=3)
+        whole.off, off.off = torch.tensor([False]), torch.tensor([True])
+        for k in range(40):
+            p = torch.nn.functional.avg_pool2d((torch.rand(1, 1, w.NY, w.NX, generator=g) > 0.8).float(), 3, 1, 1).reshape(1, -1)
+            a = plain.maps([p], None)
+            now, later, unknown = whole.predict(p, 12)
+            self.assertTrue(all(torch.equal(x, y) for x, y in zip(a, later)))
+            self.assertFalse(unknown.any().item())
+            now, later, unknown = off.predict(p, 12)
+        self.assertTrue(torch.equal(unknown[0], radio.OWN[3]))
+        self.assertEqual(now[0][radio.OWN[3]].max().item(), 0.0)
+
+    def test_everything_lost_and_erg_does_not_walk(self):
+        import correct
+        import radio
+        import walk
+        how = lambda share: dict(threshold=0.3, seventh_at=walk.SEVENTH, empty=True, finder=correct.Finder, radio=lambda n, place, seed: radio.Whole(n, place, seed, share=share))
+        self.assertLess(walk.run("rule, at 0.10 m/s", 2, 9, True, **how(1.0))[0]["walked"].abs().max().item(), 1e-6)
+        self.assertGreater(walk.run("rule, at 0.10 m/s", 2, 9, True, **how(0.0))[0]["walked"].min().item(), 1.0)
+
     def test_a_small_limit_leaves_patches_over(self):
         g, b = torch.Generator().manual_seed(1), boards.OnBoards(50)
         for _ in range(30):

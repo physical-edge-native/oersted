@@ -22,6 +22,8 @@ def library():
     c.boards_new.argtypes, c.boards_new.restype = [C.c_size_t, C.c_int32, C.c_size_t, C.c_uint32, C.c_uint32, C.c_uint32, C.c_bool, C.c_uint32], C.c_void_p
     c.boards_step.argtypes = [C.c_void_p, C.c_void_p, C.c_void_p]
     c.boards_step.restype = None
+    c.boards_step_lossy.argtypes = [C.c_void_p] * 5
+    c.boards_step_lossy.restype = None
     c.boards_count.argtypes = [C.c_void_p, C.c_void_p]
     c.boards_count.restype = None
     return c

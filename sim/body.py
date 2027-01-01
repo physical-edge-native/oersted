@@ -21,7 +21,9 @@ DRIFT = math.radians(0.1)           # rad/s, assumed error of the gyroscope's he
 class Bodies:
     """One body per episode. They start at `start` (n, 2), heading along -x in the room."""
 
-    def __init__(self, start, seed):
+    def __init__(self, start, seed, standing=False):
+        """standing: at a zero command the legs finish their step and hold (erg#254); needs an erg that has it."""
+        self.standing = standing
         self.start, self.n = start.numpy().astype(float), len(start)
         self.env, self.obs, self.legs, self.time = [], [], [], 0.0
         rng = np.random.default_rng(seed)
@@ -67,8 +69,11 @@ class Bodies:
         for i, e in enumerate(self.env):
             e.command_target = commands[i]
             for _ in range(todo):
-                o = [c.step(B.leg_input(self.obs[i][k], leg), None) for k, (c, leg) in enumerate(zip(self.legs[i], B.LEGS))]
-                self.obs[i] = e.step(np.array([list(x.targets) + list(x.message) for x in o]), freq=[x.freq for x in o])
+                ins = [B.leg_input(self.obs[i][k], leg) for k, leg in enumerate(B.LEGS)]
+                hold = [dict(stand=B.stand_requested(x.command)) if self.standing else {} for x in ins]
+                o = [c.step(x, None, **h) for c, x, h in zip(self.legs[i], ins, hold)]
+                more = dict(hold=[x.hold for x in o]) if self.standing else {}
+                self.obs[i] = e.step(np.array([list(x.targets) + list(x.message) for x in o]), freq=[x.freq for x in o], **more)
             self.fell[i] |= e.data.qpos[2] < B.FALL_HEIGHT
         return self.at()
 

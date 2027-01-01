@@ -87,7 +87,7 @@ def run(name, n, seed, film, layout="level", predict=None, threshold=0.5, empty=
     pictures, pause, dice = [], torch.zeros(n), torch.Generator().manual_seed(seed + 300)
     place = torch.stack([x, wd.y], -1)
     radio = radio and radio(n, place, seed)
-    unknown = None
+    unknown, sent = None, torch.zeros(n)
     finder, body, known, off_line = finder and finder(place, seed), body and body(place, seed), [], torch.zeros(n)
     wd.looks, within8 = looks and looks(body), []
     for _ in range(frames):
@@ -141,7 +141,9 @@ def run(name, n, seed, film, layout="level", predict=None, threshold=0.5, empty=
             want = torch.where(pause > 0, torch.tensor(0.0), want)
         if radio:                                         # nothing is known there: not entered
             lane = (x[:, None] - w.CELLS[:, 0] > 0) & (x[:, None] - w.CELLS[:, 0] < 0.25 + W.NEAR) & ((w.CELLS[:, 1] - wd.y[:, None]).abs() < W.NEAR)
-            want = radio.command(torch.where((unknown & lane).any(1), torch.tensor(0.0), want))
+            want = torch.where((unknown & lane).any(1), torch.tensor(0.0), want)
+            sent = torch.maximum(torch.minimum(want, sent + 0.2 * P.DT), sent - 0.2 * P.DT)   # what the PC takes erg to do
+            want = radio.command(want)
         v = torch.maximum(torch.minimum(want, v + 0.2 * P.DT), v - 0.2 * P.DT)
         if body:
             place = body.step(v, finder.at if finder else place, wd.y, P.DT)
@@ -150,7 +152,7 @@ def run(name, n, seed, film, layout="level", predict=None, threshold=0.5, empty=
             place = torch.stack([place[:, 0] - v * P.DT, wd.y], -1)
         x = place[:, 0]
         if finder:
-            finder.walk_on(v, body and body.side)                            # the PC gives the speed, so it knows it
+            finder.walk_on(sent if radio else v, body and body.side)                            # the PC gives the speed, so it knows it
         if radio:
             radio.places(finder.at)
         wd.erg = place

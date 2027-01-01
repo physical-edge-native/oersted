@@ -12,6 +12,7 @@ go by radio, and each can be lost on its own:
 
 A message that is later than one frame counts as lost: the chain does not wait. An area of which the PC has heard nothing for 1 s is unknown, and
 erg does not enter it. Written by an AI assistant (Claude Code), 2027-01-01."""
+import numpy as np
 import torch
 
 import graph
@@ -117,8 +118,8 @@ class Off(Radio):
     has come and stopped where nothing is pushed. Its sensor is gone. Its area: the others use the last cells for 1 s, then nothing from there; for
     the PC it is unknown from then on. takes_over: s after which another board has the area, beginning with an empty map; None: nobody."""
 
-    def __init__(self, n, place, seed, board, takes_over=None):
-        super().__init__(n, place, seed, 0.0)
+    def __init__(self, n, place, seed, board, takes_over=None, share=0.0, burst=1.0):
+        super().__init__(n, place, seed, share, burst)
         self.board, self.takes_over, self.when = board, takes_over, None
         self.wait = 0.3 + torch.rand(n, generator=torch.Generator().manual_seed(seed + 8000))
 
@@ -151,11 +152,45 @@ class Off(Radio):
         return now, later, unknown | silent
 
 
+class Whole(Off):
+    """Everything together (experiment 10): the boards' own solver (sim/boards), messages that are lost, and a board that goes off for good. The
+    boards step every 0.1 s, a neighbour's cells are used one step late, and the PC puts together the last it heard from every board."""
+
+    def __init__(self, n, place, seed, board=None, share=0.0, burst=1.0, rows=700):
+        super().__init__(n, place, seed, board or 0, None, share, burst)
+        import boards
+        self.goes_off, self.c = board is not None, boards.library()
+        self.h = self.c.boards_new(n, 100, 5, 10, 3, rows, False, 1000)
+        self.out = np.zeros((n, 6, 4, w.NX * w.NY), np.uint8)
+        self.parts = torch.zeros(n, 6, 4, w.NX * w.NY)
+        self.t, self.next = 0.0, 0.0
+
+    def begin(self, wd):
+        super().begin(wd)
+        if not self.goes_off:
+            self.off = torch.zeros_like(self.off)
+
+    def predict(self, twin, most):
+        if self.t >= self.next - 1e-9:
+            self.next += 0.1
+            on = torch.ones(len(twin), 6, dtype=torch.bool)
+            on[:, self.board] = ~self.off
+            give = lambda x: np.ascontiguousarray(x.numpy().astype(np.uint8))
+            cells, arrive, alive = give((twin * 255).round()), give(self.picture.heard()), give(on)
+            self.c.boards_step_lossy(self.h, cells.ctypes.data, arrive.ctypes.data, alive.ctypes.data, self.out.ctypes.data)
+            up = self.map.heard() & on                                             # a board's cells and prediction are one message
+            self.age = torch.where(up, 0.0, self.age + 0.1)
+            self.parts = torch.where(up[:, :, None, None], torch.tensor(self.out, dtype=torch.float32) / 255, self.parts)
+            self.now = torch.where(up[:, AREA], twin, self.now)
+        self.t += P.DT
+        known = self.age <= OLDEST
+        ahead = (self.parts * known[:, :, None, None]).amax(1)
+        return self.now * known[:, AREA], [ahead[:, h] for h in range(4)], ~known[:, AREA]
+
+
 def main():
     """Experiment 6: the same episodes with more and more messages lost."""
     import argparse
-
-    import numpy as np
 
     import correct
     import walk
