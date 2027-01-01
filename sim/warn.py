@@ -145,11 +145,12 @@ def roll(a):
                     maps[name] = [w.to_cells(q[..., 9 * i:9 * i + 9]) for i in range(5)]
             for name, m in maps.items():
                 worst, line = torch.zeros(n), []
-                for h, f in zip((0.0, *HORIZONS), [now, *m]):
+                # the method's own map only: today's map mixed in, as in the first runs, drowned every prediction
+                for h, f in zip(HORIZONS, m):
                     at = (w.CELLS - wd.way(wd.t + h)[:, None]).norm(dim=-1) < NEAR
                     worst = torch.maximum(worst, (f * at).amax(1))
                     line.append(worst)
-                score[name].append(torch.stack(line[1:], -1))
+                score[name].append(torch.stack(line, -1))
         wd.step_time()
     t0 = P.LENGTH / P.DT
     frames_scored = len(score["rule"])

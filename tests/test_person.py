@@ -68,6 +68,23 @@ class Methods(unittest.TestCase):
         self.assertAlmostEqual(longest[2], 1.0, places=5)
 
 
+class Roll(unittest.TestCase):
+    def test_a_method_is_judged_by_its_own_map(self):
+        # a model that predicts nothing anywhere must score 0, whatever the twin shows today
+        import tempfile
+        from types import SimpleNamespace as N
+        keep = warn.chain.SnModel
+        warn.chain.SnModel = lambda path: N(forward=lambda x: torch.zeros(len(x), w.N_PATCH, 45))
+        try:
+            with tempfile.TemporaryDirectory() as d:
+                warn.roll(N(n=5, seed=3, out=[d + "/r.npz"], model="x", approach_model=None, small_model=None))
+                with np.load(d + "/r.npz") as r:
+                    self.assertEqual(r["s:model"].max(), 0)
+                    self.assertGreater(r["s:last value"].max(), 0.5)
+        finally:
+            warn.chain.SnModel = keep
+
+
 class Table(unittest.TestCase):
     def test_outside_the_track_15_cm_are_enough(self):
         # all contacts after a stop come from places nearer to the track than the way walked until erg stands
@@ -84,6 +101,15 @@ class Walk(unittest.TestCase):
         again, _ = walk.run("the same at 0.05 m/s", 60, 3, False)
         self.assertLess(stop["hit"].sum().item(), on["hit"].sum().item())
         self.assertTrue(torch.equal(stop["walked"], again["walked"]))
+
+    def test_erg_does_not_stop_for_itself(self):
+        # the first counted runs were wrong here: a near sensor's reading of erg's own edge stayed beside it as an occupied cell
+        torch.set_grad_enabled(False)
+        for film in (False, True):
+            free, wd = walk.run("walks on", 60, 9, film)
+            stops, _ = walk.run("stops for what is in its way", 60, 9, film)
+            nothing = wd.passes                               # a person only walks past, on the far side of the thing
+            self.assertGreater(stops["walked"][nothing].median().item(), 0.95 * free["walked"][nothing].median().item())
 
     def test_command(self):
         r = subprocess.run([sys.executable, str(SIM / "walk.py"), "--n", "2"], capture_output=True, text=True)
