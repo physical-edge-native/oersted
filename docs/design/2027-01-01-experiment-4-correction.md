@@ -59,7 +59,30 @@ all four conditions.
 
 ## 6. Results
 
-Simulated, 2027-01-01. G1 to G3 wait for the trained models.
+Simulated, 2027-01-01.
+
+**G1 to G3: the learned correction does not beat constant velocity.** Seeds 101 to 104, 1000 episodes and 253 pushes into erg's way per room, 0.10 m/s. Contact / standing where nothing came:
+
+| | furniture room | furniture room, with the rule | open, the film's distances | open, things from 0.5 m |
+|---|---:|---:|---:|---:|
+| no prediction | 12.3 % / 1.73 s | 2.0 % / 3.03 s | 16.6 % / 0.13 s | 21.7 % / 0.46 s |
+| constant velocity | 5.9 % / 1.76 s | 0.8 % / 3.04 s | 9.1 % / 0.14 s | 19.0 % / 0.50 s |
+| corrected | 6.7 % / 1.74 s | 0.8 % / 3.04 s | 10.7 % / 0.13 s | 19.4 % / 0.50 s |
+| corrected, global correction zero | 6.7 % / 1.74 s | 0.8 % / 3.04 s | 10.7 % / 0.13 s | 19.4 % / 0.50 s |
+| corrected, trained without a global model | 7.5 % / 1.75 s | 0.8 % / 3.04 s | 10.7 % / 0.13 s | 19.4 % / 0.51 s |
+| corrected minus constant velocity, contact in points | +0.8 (-0.8 to +2.4) | 0.0 | +1.6 (+0.4 to +3.2) | +0.4 (0.0 to +1.2) |
+
+- **G1 fails**: contact is not lower.
+- **G2 fails**, narrowly: at the film's distances the upper end is 3.2 points, 3 were allowed, and the interval lies above 0, so the correction does harm there. With things from 0.5 m it passes.
+- **G3 is not shown in any useful sense.** With the global correction set to zero all contacts are the same. Trained without a global model, contact is not worse beyond chance; standing is 0.01 to 0.02 s longer with intervals beyond 0, which
+  passes by the letter of the condition but is less than a third of one sensor frame. Nothing is claimed from it.
+
+The correction's squared error on held-out data is less than half of constant velocity's, and erg still walks no better. The training rewards the average over all cells; what matters to erg is a few cells at the edge of a moving thing.
+
+What does hold: constant velocity against no prediction has fewer contacts in all three rooms (-6.3, -7.5 and -2.8 points, all intervals below 0) for at most 0.03 s more standing.
+
+**Decision by the rule of section 4:** the film uses the classical fallback. G5 is no longer needed for the choice; the recording of 2027-01-12 is still used to check constant velocity on real movement. Whether the fallback may be called
+a Structure-Native Model depends on G6 and on dyne's plan.
 
 **G4 passes.** Seeds 101 to 104, 1000 episodes, open room, the film's distances, seven sensors. Share of the time in which a board knows erg's position within 5 cm, averaged over the boards:
 
