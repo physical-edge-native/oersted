@@ -61,14 +61,15 @@ LAYOUTS = {                 # only sensors at hand: seven
 SEVENTH = (0.35, 1.35, 0)
 
 
-def run(name, n, seed, film, layout="level", predict=None, threshold=0.5, empty=False, perfect=False, off=0.0):
+def run(name, n, seed, film, layout="level", predict=None, threshold=0.5, empty=False, perfect=False, off=0.0, wider=0.0, idle=0.0, furniture=False):
     """predict: None, "constant velocity", or a model (chain.SnModel). erg then also stops when something is predicted, above the threshold, to
     be within 10 cm of it at the time it would be there. empty: nothing in the room. perfect: the true state in place of the sensors.
-    off: m, how far erg is from where the devices think it is, in a random direction, the same all the time."""
+    wider: m, added to the 10 cm beside erg and to the view ahead. idle: waits of 1 s at random, this many per second of walking. Both are controls
+    that stand without predicting. off: m, how far erg is from where the devices think it is, in a random direction, the same all the time."""
     speed, stops, rule, keep = {**POLICIES, **LATER}[name]
     raised, seventh = LAYOUTS[layout]
     w.SENSORS = SIX + [SEVENTH] * seventh
-    wd, seen, views = P.Person(n, seed, around=True, film=film, empty=empty), W.Seen(n), []
+    wd, seen, views = P.Person(n, seed, around=True, film=film, empty=empty, furniture=furniture), W.Seen(n), []
     angle = 2 * np.pi * torch.rand(n, generator=torch.Generator().manual_seed(seed))
     error = off * torch.stack([angle.cos(), angle.sin()], -1)
     wd.raised = raised
@@ -76,7 +77,7 @@ def run(name, n, seed, film, layout="level", predict=None, threshold=0.5, empty=
     hit, stood, slow = torch.zeros(n, dtype=torch.bool), torch.zeros(n), torch.zeros(n)
     hit_speed = torch.zeros(n)
     frames = int(P.LENGTH / P.DT)
-    pictures = []
+    pictures, pause, dice = [], torch.zeros(n), torch.Generator().manual_seed(seed + 300)
     for _ in range(frames):
         wd.erg = torch.stack([x, wd.y], -1)
         _, now, dwell = W.frames_of(wd, seen, wd.erg + error, perfect)
@@ -94,7 +95,7 @@ def run(name, n, seed, film, layout="level", predict=None, threshold=0.5, empty=
         if wd.t >= P.WARM:
             if stops:                                     # something within 10 cm of its body on the next 25 cm
                 ahead = x[:, None] - w.CELLS[:, 0]
-                lane = (ahead > -0.05) & (ahead < 0.25 + W.NEAR) & ((w.CELLS[:, 1] - wd.y[:, None]).abs() < W.NEAR)
+                lane = (ahead > -0.05) & (ahead < 0.25 + W.NEAR + wider) & ((w.CELLS[:, 1] - wd.y[:, None]).abs() < W.NEAR + wider)
                 want = torch.where(((pic > 0.5) & lane).any(1), torch.tensor(0.0), want)
                 for i in AHEAD if later else ():
                     there = torch.stack([x - speed * (W.HORIZONS[i] - OLD * P.DT), wd.y], -1)
@@ -106,6 +107,10 @@ def run(name, n, seed, film, layout="level", predict=None, threshold=0.5, empty=
                 if rule == "behind":
                     on &= behind
                 want = torch.where(on, torch.tensor(0.0), want) if rule != "slow" else torch.where((gap < keep + 0.11) & (gap > -2 * HALF), want.clamp(max=0.05), want)
+        if idle and wd.t >= P.WARM:
+            begins = (pause <= 0) & (torch.rand(n, generator=dice) < idle * P.DT)
+            pause = torch.where(begins, torch.tensor(1.0), pause - P.DT)
+            want = torch.where(pause > 0, torch.tensor(0.0), want)
         v = torch.maximum(torch.minimum(want, v + 0.2 * P.DT), v - 0.2 * P.DT)
         x = x - v * P.DT
         wd.erg = torch.stack([x, wd.y], -1)
@@ -122,6 +127,8 @@ def main():
     p = argparse.ArgumentParser()
     p.add_argument("--n", type=int, default=250)
     p.add_argument("--seed", type=int, default=1)
+    p.add_argument("--control", help="the trained model: no prediction, constant velocity, a wider margin and the model, at 0.10 m/s")
+    p.add_argument("--furniture", action="store_true", help="something stands close to erg's way")
     p.add_argument("--layouts", action="store_true", help="two policies with every placing of the sensors")
     p.add_argument("--later", action="store_true", help="the policies chosen after the first counted runs")
     p.add_argument("--prediction", help="the trained model: compare without a prediction, constant velocity, and the model")
@@ -136,6 +143,15 @@ def main():
     if a.prediction:
         runs = [(p_, "level", q) for p_ in WITH for q in (None, "constant velocity", "model")]
         model = chain.SnModel(a.prediction)
+    if a.control:
+        model, out_of = chain.SnModel(a.control), {"no prediction": {}, "constant velocity": dict(predict="constant velocity", threshold=0.3),
+                                                   "20 cm more margin": dict(wider=0.20), "model at 0.01": dict(threshold=0.01)}
+        out_of["model at 0.01"]["predict"] = model
+        for policy in ("the same at 0.10 m/s", "rule, at 0.10 m/s"):
+            for how, kw in out_of.items():
+                r, wd = run(policy, a.n, a.seed, a.film, furniture=a.furniture, **kw)
+                out.update({f"{policy} / {how}:{k}": v.numpy() for k, v in r.items()})
+        runs = []
     for policy, layout, q in runs:
         r, wd = run(policy, a.n, a.seed, a.film, layout, model if q == "model" else q, a.thresholds[q == "model"])
         name = f"{policy} / {layout}" if a.layouts else f"{policy} / {q or 'no prediction'}" if a.prediction else policy

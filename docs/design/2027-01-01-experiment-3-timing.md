@@ -213,6 +213,24 @@ level, 83 % with every second one or all raised, 95 % with the seventh; with nob
 these readings too. Same runs as above
 for "stops" and for the rule (seeds 81 to 84). Expected: E5 with every second sensor raised the rule has fewer contacts than with all level (interval below 0).
 
+## 4c. Prediction, or only standing farther away?
+
+Written after the runs with seeds 81 to 84 were seen and before the runs below. Seen there: at the film's distances constant velocity lowers the contacts a great deal without more standing, and the
+trained model hardly. But on the tuning seed (71) a margin of 20 cm more beside erg, without any prediction, did as well as constant velocity at the same standing. With things near erg's way the same
+margin makes erg stand 4.1 s instead of 0.5.
+
+So the comparison is made where it is fair to both, at 0.10 m/s, with and without the rule, seeds 85 to 88, 1000 episodes per case: no prediction; constant velocity (threshold 0.3); **20 cm more margin**;
+the trained model at 0.01, the threshold at which it reacts at all here. Two rooms: the film's distances, and the same with a **thing that only stands there, 12 to 20 cm beside erg as it passes**,
+on the side away from the person.
+
+| | Hypothesis | Passes if |
+|---|---|---|
+| F1 | In the open room a prediction gives nothing that a wider margin does not | constant velocity minus wider margin: contact within 5 points either way (the whole interval), standing within 0.2 s |
+| F2 | With furniture beside the way it does | constant velocity has at least 1 s less standing than the wider margin (interval), at no more than 5 points more contact (upper end) |
+| F3 | The trained model beats constant velocity | contact lower, interval below 0, at no more standing. Expected: no |
+
+"Prediction helps" is claimed only for a room in which it beats the wider margin.
+
 ## 5. If the sensors see too little: options with equipment at hand
 
 A proposal, not a decision. Nothing is bought.
@@ -224,3 +242,141 @@ A proposal, not a decision. Nothing is bought.
 | A camera on the PC, if there is one | posture, arms, direction of gaze: the only option that may see the preparation itself | a person's picture is processed, on that PC only and not stored; a public model for posture must be found; its work is not spread over the room's devices |
 
 Recommended order: try tilting on day 1; then the inertial sensor; the camera only if both fall short and the maintainer wants the preparation itself to be seen.
+
+## 6. Results, closed loop (2027-01-01)
+
+Simulation only: two dimensions, erg a disc on a straight line that slows or stops but does not go around. 1000 episodes per case. "Contact": share of the pushes into erg's way.
+The other places for the sensors (E5) are in section 8.
+
+### Rules and speeds, things from 0.5 m at 0.3 to 1.0 m/s (seeds 81 to 84, 234 pushes), without and with a prediction
+
+Thresholds as set on seed 71: model 0.05, constant velocity 0.3.
+
+| | contact | 95 % interval | standing where nothing came | way in the same time |
+|---|---:|---|---:|---:|
+| stops for what is in its way / no prediction | 50.9 % | 44.4 to 57.3 | 0.57 s | 1.51 m |
+| stops for what is in its way / constant velocity | 48.3 % | 41.9 to 54.7 | 0.60 s | 1.49 m |
+| stops for what is in its way / model | 43.2 % | 37.2 to 49.6 | 1.62 s | 1.33 m |
+| the same at 0.10 m/s / no prediction | 25.6 % | 20.1 to 31.6 | 0.51 s | 1.03 m |
+| the same at 0.10 m/s / constant velocity | 23.9 % | 18.4 to 29.5 | 0.55 s | 1.01 m |
+| the same at 0.10 m/s / model | 19.7 % | 14.5 to 24.8 | 1.21 s | 0.95 m |
+| rule: waits before the track / no prediction | 25.2 % | 20.1 to 30.8 | 1.86 s | 1.27 m |
+| rule: waits before the track / constant velocity | 23.1 % | 17.9 to 28.6 | 1.88 s | 1.25 m |
+| rule: waits before the track / model | 20.1 % | 15.4 to 25.2 | 2.64 s | 1.13 m |
+| rule, at 0.10 m/s / no prediction | 10.7 % | 6.8 to 15.0 | 1.69 s | 0.89 m |
+| rule, at 0.10 m/s / constant velocity | 9.4 % | 6.0 to 13.2 | 1.72 s | 0.88 m |
+| rule, at 0.10 m/s / model | 9.0 % | 5.6 to 12.8 | 2.19 s | 0.84 m |
+| rule only if the person is behind the thing, at 0.10 m/s / no prediction | 15.4 % | 10.7 to 20.1 | 0.96 s | 0.97 m |
+| rule only if the person is behind the thing, at 0.10 m/s / constant velocity | 12.0 % | 8.1 to 16.2 | 0.99 s | 0.96 m |
+| rule only if the person is behind the thing, at 0.10 m/s / model | 12.0 % | 8.1 to 16.2 | 1.58 s | 0.90 m |
+
+### The same with the film's distances: from 1 m, at 0.3 to 0.5 m/s (the same seeds, 234 pushes)
+
+| | contact | 95 % interval | standing where nothing came | way in the same time |
+|---|---:|---|---:|---:|
+| stops for what is in its way / no prediction | 58.1 % | 51.7 to 64.5 | 0.13 s | 1.59 m |
+| stops for what is in its way / constant velocity | 36.8 % | 30.3 to 42.7 | 0.13 s | 1.58 m |
+| stops for what is in its way / model | 54.3 % | 47.9 to 60.7 | 0.13 s | 1.59 m |
+| the same at 0.10 m/s / no prediction | 23.9 % | 18.8 to 29.5 | 0.13 s | 1.07 m |
+| the same at 0.10 m/s / constant velocity | 12.4 % | 8.1 to 16.7 | 0.15 s | 1.06 m |
+| the same at 0.10 m/s / model | 20.5 % | 15.4 to 25.6 | 0.13 s | 1.07 m |
+| rule: waits before the track / no prediction | 33.8 % | 27.8 to 39.7 | 1.28 s | 1.36 m |
+| rule: waits before the track / constant velocity | 13.2 % | 9.0 to 17.5 | 1.29 s | 1.35 m |
+| rule: waits before the track / model | 30.8 % | 24.8 to 36.8 | 1.28 s | 1.36 m |
+| rule, at 0.10 m/s / no prediction | 5.1 % | 2.6 to 8.1 | 0.96 s | 0.97 m |
+| rule, at 0.10 m/s / constant velocity | 0.4 % | 0.0 to 1.3 | 0.97 s | 0.96 m |
+| rule, at 0.10 m/s / model | 3.0 % | 0.9 to 5.6 | 0.96 s | 0.97 m |
+| rule only if the person is behind the thing, at 0.10 m/s / no prediction | 15.0 % | 10.7 to 19.2 | 0.52 s | 1.02 m |
+| rule only if the person is behind the thing, at 0.10 m/s / constant velocity | 3.4 % | 1.3 to 6.0 | 0.53 s | 1.01 m |
+| rule only if the person is behind the thing, at 0.10 m/s / model | 10.7 % | 6.8 to 15.0 | 0.52 s | 1.02 m |
+
+| | Hypothesis | Result |
+|---|---|---|
+| E1 | the rule lowers contacts | **passes**: -25.6 points (-31.2 to -20.1); with the film's distances -24.4 (-29.9 to -19.2) |
+| E2 | "only behind" costs less standing at no more than 5 points more contacts | **fails**: 0.84 s less standing, but +8.5 points (+5.1 to +12.4) |
+| E3 | slower walking lowers contacts more than the rule | **not shown** at 0.10 m/s: +0.4 points (-4.7 to +6.0). With the film's distances yes: -9.8 (-15.8 to -3.8) |
+| E4 | film's distances, stopping with the rule: contacts in at most 5 % | **fails** at 0.15 m/s: 33.8 %. At 0.10 m/s, added later, 5.1 % and 2.9 % on other seeds |
+| E6 | with the best rule the model lowers the contacts | **passes by the letter**: -1.7 points (-3.4 to -0.4), with 0.49 s more standing. It is not better than constant velocity: -0.4 (-2.6 to +1.3). With the film's distances it is worse: +2.6 (+0.9 to +4.7) |
+
+### Prediction, or only standing farther away? (section 4c, seeds 85 to 88, 242 pushes, 0.10 m/s, the film's distances)
+
+| | open room: contact | standing | furniture beside the way: contact | standing | way in the same time |
+|---|---:|---:|---:|---:|---:|
+| no prediction | 17.8 % | 0.13 s | 14.0 % | 1.40 s | 0.93 m |
+| constant velocity | 8.7 % | 0.14 s | 6.6 % | 1.43 s | 0.92 m |
+| 20 cm more margin | 8.3 % | 0.13 s | 1.7 % | 9.13 s | 0.15 m |
+| trained model at 0.01 | 9.1 % | 0.24 s | 4.1 % | 5.43 s | 0.49 m |
+| rule, no prediction | 2.9 % | 0.92 s | 2.9 % | 2.81 s | 0.77 m |
+| **rule, constant velocity** | **1.2 %** | 0.92 s | **1.2 %** | 2.84 s | 0.76 m |
+| rule, 20 cm more margin | 1.7 % | 0.92 s | 1.2 % | 9.13 s | 0.15 m |
+| rule, trained model at 0.01 | 1.7 % | 0.96 s | 1.2 % | 5.54 s | 0.47 m |
+
+| | Hypothesis | Result |
+|---|---|---|
+| F1 | in the open room a prediction gives nothing that a wider margin does not | **passes**: contact +0.4 points (-3.3 to +3.7), standing +0.01 s; with the rule -0.4 (-1.2 to 0.0) |
+| F2 | with furniture beside the way it does | **passes with the rule**: 6.3 s less standing (6.1 to 6.5), contact 0.0 points (-1.7 to +1.7). **Fails without the rule**: 7.7 s less standing, but +5.0 points (+2.1 to +8.3), more than the 5 allowed |
+| F3 | the trained model beats constant velocity | **fails** in both rooms: contact no lower, and 2.7 to 4.0 s more standing with furniture |
+
+**What this says.** Prediction is worth something where erg has to pass close to things that stand: it can tell what is coming from what only stands there, and a wider margin cannot. Where nothing stands near, keep
+more distance and no prediction is needed. The prediction that achieves this is **constant velocity, not the trained model**. Near (0.5 m) and fast pushes (from 0.7 m/s) are not caught by any prediction.
+
+**Why the trained model fails.** Half a second into a push (60 episodes, seed 71) it gives 0.004 to 0.013 to the cells the thing will newly reach, and 0.003 to 0.004 to the others. Constant velocity has 22 to 33 % of those
+cells right with the film's distances. Trained on the mean squared error, on data in which almost every cell stays as it is, it learned that nothing moves.
+
+## 7. Results, open loop (2027-01-01)
+
+Seeds 91 to 94 for the thresholds, 95 to 98 for the test: 1000 episodes, 459 in which the way is blocked, 526 in which it stays free, things from 0.5 m at 0.3 to 1.0 m/s. In 76 % of the blocks the first movement comes
+less than 1.38 s before.
+
+| method | horizon | period | missed blocks | 95 % interval | false alarms | missed, under 0.5 m/s | missed, from 0.7 m/s |
+|---|---:|---:|---:|---|---:|---:|---:|
+| last value | 1.0 s | 0.1 s | 90.2 % | 87.4 to 92.8 | 8.2 % | 91.4 % | 89.4 % |
+| last value | 2.0 s | 0.1 s | 82.6 % | 79.1 to 85.8 | 10.3 % | 85.2 % | 79.9 % |
+| last value | 2.0 s | 0.2 s | 83.0 % | 79.3 to 86.3 | 10.3 % | 85.2 % | 81.5 % |
+| constant velocity | 1.0 s | 0.1 s | 92.2 % | 89.8 to 94.6 | 7.2 % | 91.4 % | 91.0 % |
+| constant velocity | 2.0 s | 0.1 s | 86.1 % | 83.0 to 89.1 | 9.1 % | 82.0 % | 85.7 % |
+| constant velocity | 2.0 s | 0.2 s | 86.7 % | 83.7 to 89.8 | 11.2 % | 83.6 % | 86.8 % |
+| rule | 1.0 s | 0.1 s | 38.8 % | 34.2 to 43.1 | 94.7 % | 32.8 % | 44.4 % |
+| rule | 2.0 s | 0.1 s | 38.8 % | 34.2 to 43.1 | 95.6 % | 32.8 % | 44.4 % |
+| rule | 2.0 s | 0.2 s | 36.6 % | 32.0 to 40.7 | 96.8 % | 32.0 % | 42.3 % |
+| model | 1.0 s | 0.1 s | 93.2 % | 90.8 to 95.4 | 16.9 % | 93.0 % | 93.1 % |
+| model | 2.0 s | 0.1 s | 88.7 % | 85.6 to 91.5 | 18.1 % | 91.4 % | 86.8 % |
+| model | 2.0 s | 0.2 s | 89.3 % | 86.5 to 92.2 | 18.6 % | 91.4 % | 87.3 % |
+| model with approach | 1.0 s | 0.1 s | 92.8 % | 90.4 to 95.0 | 15.8 % | 92.2 % | 92.6 % |
+| model with approach | 2.0 s | 0.1 s | 88.9 % | 86.1 to 91.7 | 17.1 % | 89.8 % | 87.3 % |
+| model with approach | 2.0 s | 0.2 s | 89.1 % | 86.3 to 91.9 | 17.9 % | 90.6 % | 87.3 % |
+| small model | 1.0 s | 0.1 s | 97.4 % | 95.9 to 98.7 | 12.0 % | 96.9 % | 97.9 % |
+| small model | 2.0 s | 0.1 s | 97.4 % | 95.9 to 98.7 | 12.0 % | 96.9 % | 97.9 % |
+| small model | 2.0 s | 0.2 s | 96.7 % | 95.0 to 98.3 | 13.7 % | 95.3 % | 97.4 % |
+
+| | Hypothesis | Result |
+|---|---|---|
+| T1 | 0.1 s is enough | **passes**: 0.2 points more missed than at 0.05 s (0.0 to +0.7) |
+| T2 | 0.2 s is bearable | **passes**: +0.7 points (-0.4 to +1.7) |
+| T3 | the model warns earlier than constant velocity | **fails**: 2.6 points *more* missed (-0.9 to +5.9) |
+| T4 | the person's approach as an input helps | **fails**: +0.2 points (-1.7 to +2.2) |
+| T5 | no method foresees the movement: alarms before it equally frequent in both halves, within 3 points | model 2.4 and 3.3 %, last value 2.4 and 0.8 %: within. Constant velocity 13.3 and 7.5 %, the rule 80.0 and 83.4 %: **outside**. Checked as the condition asks: with the same seed, legs, box and chair are identical to the last digit until the first movement, whether the person then pushes or not (12,000 episodes). So nothing leaks, and the 5.8 points (2.5 standard errors, six methods looked at) are chance |
+| T6 | the rule is needed for fast pushes | **passes**: from 0.7 m/s every method without the rule misses 80 to 98 % |
+| T7 | with the rule at most 5 % contacts and at least 70 % reach the mark | contacts: **fails** for things from 0.5 m (25.2 % at 0.15 m/s, 10.7 % at 0.10 m/s); at the film's distances and 0.10 m/s 2.9 to 5.1 %. Reaching the mark was not measured: erg does not go around in this simulation |
+
+The small model for the boards misses 97.4 %, 8.7 points more than the large one (+5.7 to +11.8). It is not usable as trained.
+
+**How often to predict hardly matters here; what is predicted does.** Period 0.1 or 0.2 s makes no measurable difference. The trained models miss as much as simply looking at where things are now, or more.
+
+## 8. Results, other places for the sensors (E5)
+
+Simulated, seeds 81 to 84, 1000 episodes and 234 pushes into erg's way per case, erg at **0.15 m/s**, with the rule. Each row against all six sensors level, which gives 25.2 % contact with things from 0.5 m and 33.8 % at the film's distances.
+
+| places | things from 0.5 m: contact, points | standing | film's distances: contact, points | standing |
+|---|---|---:|---|---:|
+| every second one at 50 cm | -4.3 (-9.0 to +0.4) | +0.25 s | -5.6 (-10.7 to -0.4) | +0.41 s |
+| all at 50 cm | -7.3 (-12.8 to -1.7) | +0.34 s | -1.3 (-6.8 to +3.8) | +0.28 s |
+| a seventh on the short wall | -13.7 (-18.8 to -8.5) | +1.26 s | -3.0 (-9.0 to +3.0) | +0.62 s |
+| the seventh, and every second one at 50 cm | -14.1 (-19.7 to -9.0) | +1.47 s | -6.4 (-12.4 to -0.4) | +0.72 s |
+
+**E5 is not shown**: it holds at the film's distances by a hair and not in the other scene. Every change also makes erg stand longer, all intervals beyond 0, and nothing here tells seeing better from standing more.
+
+- **The sensors stay level.** Raising them has no gain that holds in both scenes.
+- **The seventh sensor is not justified by fewer contacts** at the film's distances. It is justified by erg's position (experiment 2).
+- Without the rule no arrangement changes the contacts at the film's distances by more than 1.3 points.
+- Not measured: these arrangements at the film's 0.10 m/s, and what raising does to finding erg.

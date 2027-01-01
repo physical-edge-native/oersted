@@ -20,7 +20,7 @@ AWAY = 9.0                  # where things are that an episode does not have
 
 
 class Person(w.World):
-    def __init__(self, n, seed, around=False, film=False, empty=False):
+    def __init__(self, n, seed, around=False, film=False, empty=False, furniture=False):
         """around: the person stands on the far side of the thing (half of the episodes) or beside it along erg's way, and pushes away
         from where they stand. Otherwise always on the far side, so that every push goes into erg's way.
         film: erg's way is 0.7 m from a wall; things start with their near side at least 1 m from it and are pushed at 0.3 to 0.5 m/s."""
@@ -61,6 +61,9 @@ class Person(w.World):
         into = (self.along == 0).float()
         self.to = torch.stack([self.along, -side * into], -1)    # the direction of a push
         self.stand = (self.thing - self.to * torch.where(into > 0, 0.33, 0.38)[:, None]).clamp(min=0.08)
+        # a thing that only stands there (a disc of 15 cm radius), 12 to 20 cm beside erg as it passes, on the side away from the person
+        beside = self.y - side * (w.ERG_R + 0.15 + u(0.12, 0.20))
+        self.furniture = torch.stack([u(2.4, 2.7), beside], -1) if furniture else None
         if empty:                                                # nobody and nothing in the room: erg must walk through
             self.thing, self.stand = torch.full((n, 2), AWAY), torch.full((n, 2), AWAY + 5)
             self.moves, self.start = torch.zeros(n, dtype=torch.bool), torch.full((n,), 1e3)
@@ -113,7 +116,8 @@ class Person(w.World):
         legs = [p + torch.stack([swing * s, torch.full((self.n,), 0.09 * s)], -1) for s in (1, -1)]
         c = torch.where(self.chair[:, None], self.thing_at(t), torch.tensor(AWAY))
         feet = [c + CHAIR * torch.tensor([a, b]) for a in (1.0, -1.0) for b in (1.0, -1.0)]
-        return torch.stack(legs + feet, 1), torch.tensor([LEG] * 2 + [CHAIR_LEG] * 4)
+        more = [] if self.furniture is None else [self.furniture]
+        return torch.stack(legs + feet + more, 1), torch.tensor([LEG] * 2 + [CHAIR_LEG] * 4 + [0.15] * len(more))
 
     def way(self, t):
         """Where erg will be at time t if it walks on."""
