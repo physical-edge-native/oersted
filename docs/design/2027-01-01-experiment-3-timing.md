@@ -88,7 +88,8 @@ operation. Compiling ahead of time does not work on this chip yet (dyne `docs/re
 - **0.1 s on the PC: yes**, with a wide margin; the boards then send only the evidence of their cells, one message each.
 - The speed is measured on hands-on day 2. A solver in the firmware's own language instead of WebAssembly would be faster; that is a question to dyne.
 
-**Plan:** the film runs at 0.1 s with the models on the PC unless the small models pass section 4 and day 2 confirms their time.
+**Plan:** the film runs at 0.1 s with the models on the PC unless the small models pass section 4 and day 2 confirms their time. The small
+models are trained in any case, as running on the boards is the aim. The film says which computer did what.
 
 ## 4. The experiment
 
@@ -127,6 +128,8 @@ alarm by the warning time of section 2. **False alarm**: erg is told "blocked" f
 | T5 | No method foresees the movement | before the first movement, alarms are as frequent in both halves (difference within 3 points); if not, the simulation is at fault |
 | T6 | The rule is needed for fast pushes | at 0.7 to 1.0 m/s every method without the rule misses more than half |
 | T7 | The chain with the rule keeps erg safe | collisions at most 5 %, and erg still reaches its mark in at least 70 % of the episodes |
+
+**The cost of the rule** is reported beside T7: how often, and for how long, erg stops or goes around although nothing would have blocked its path.
 
 ## 5. If the sensors see too little: options with equipment at hand
 

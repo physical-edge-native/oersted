@@ -26,6 +26,7 @@ p.add_argument("--pose-error", type=float, default=0.0, help="standard deviation
 p.add_argument("--pose", choices=["true", "track", "reckon", "both"], default="true", help="how erg knows where it is (pose.py)")
 p.add_argument("--worse", type=float, default=1.0, help="factor on the assumed errors of reckon")
 p.add_argument("--every", type=int, default=1, help="frames from one set of tokens to the next (1: 10 per second)")
+p.add_argument("--perfect", action="store_true", help="check: the true state in place of what the sensors give")
 p.add_argument("--out")
 a = p.parse_args()
 torch.set_num_threads(1)
@@ -45,6 +46,13 @@ else:
     owner = torch.zeros(w.N_PATCH, dtype=torch.long)
 
 
+def seen_now():
+    if a.perfect:
+        now = wd.occupied(wd.t)
+        return now, torch.ones_like(now)
+    return wd.twin()
+
+
 def tokens():
     if a.condition == "none":
         return torch.ones(a.n, w.N_PATCH, 4)
@@ -52,7 +60,7 @@ def tokens():
         now = wd.occupied(wd.t)
         later = [now, now] if a.condition == "true-last" else [wd.occupied(wd.t + 1.0), wd.occupied(wd.t + 2.0)]
         return chain.plain_tokens(now, *later, torch.ones_like(now))
-    now, seen = wd.twin()
+    now, seen = seen_now()
     if pred:
         past = torch.cat([w.to_patches(frames[i]) for i in (-1, -6, -11)], -1)
         q = pred.forward(past)
@@ -76,7 +84,7 @@ for k in range(WARM + LIMIT):
         frame = wd.sense(where.p if where else wd.erg + err_p)
         if where:
             where.seen(frame)
-        frames = (frames + [wd.twin()[0]])[-11:]
+        frames = (frames + [seen_now()[0]])[-11:]
     if len(frames) == 11 or not sensing:
         if k % a.every == 0:
             sent.append((k, tokens()))
