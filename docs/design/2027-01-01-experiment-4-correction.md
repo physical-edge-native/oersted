@@ -48,3 +48,19 @@ all four conditions.
 
 - 2027-01-01, before any counted run: G4 compares with boards that also use their neighbours' sums. A first trial (150 episodes, seed 72) against each board alone gave 96 against 19 %; that
   opponent is too weak, because boards may talk to their neighbours. Each board alone is reported beside it.
+
+## 6. Results
+
+Simulated, 2027-01-01. G1 to G3 wait for the trained models.
+
+**G4 passes.** Seeds 101 to 104, 1000 episodes, open room, the film's distances, seven sensors. Share of the time in which a board knows erg's position within 5 cm, averaged over the boards:
+
+| seed | with the global model | own and neighbours' sums | each board alone | gain over neighbours, 95 % interval |
+|---:|---:|---:|---:|---|
+| 101 | 96.3 % | 47.3 % | 19.1 % | +48.9 points, +48.0 to +49.8 |
+| 102 | 96.2 % | 47.8 % | 19.3 % | +48.4 points, +47.6 to +49.2 |
+| 103 | 96.7 % | 48.1 % | 19.4 % | +48.6 points, +47.7 to +49.4 |
+| 104 | 96.5 % | 48.2 % | 19.6 % | +48.3 points, +47.5 to +49.2 |
+
+This compares a global model with boards that talk only to their neighbours. A single computer that receives all readings could compute the same sums, so this is not a gain over a central solution.
+In the furniture room the figure with the global model is only 91 % (2 × 150 episodes, a trial, not counted). That is not good enough for the film yet.
