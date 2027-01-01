@@ -70,6 +70,11 @@ all four conditions.
   says what lands in its own area. The runs include this.
 - 2027-01-01, **after G9 had failed** (section 6) and before its runs: **G10**, the next version of the boards' solver (dyne `656-own-patches`, 2f407bb): a board predicts its own patches wherever they land, and only cells cross the radio, one step old.
   Same condition and same cases as G9, seeds 191 to 194. If it fails too, the PC computes the prediction in the film.
+- 2027-01-01, **after G10 had failed by 0.019 points** (section 6) and before its first run: **G11**, one larger and last test. Decided by the coordinating session, not by the maintainer, because 265 pushes per room are too few for a true difference of 1 to
+  2 points, not because the result was unwelcome. Only the version with 700 rows, unchanged (2f407bb; oersted ef94ede). **Same condition**: in both rooms the upper end of the 95 % interval of the difference in contacts to the full computation is at most 3 points,
+  and of the difference in standing at most 0.3 s. Seeds 201 to 216, 250 episodes each, **4000 episodes per room**; no seed of them was used before. Interval: bootstrap over the pushes, 20,000 draws, generator seed 0, percentiles 2.5 and 97.5, compared without
+  rounding. All runs are finished before any is scored; nothing is stopped early or added. What comes out stands, and G10 is named with it every time, first. If it passes, the boards are a candidate until a real board's speed is measured on 2027-01-12; then
+  the maintainer chooses.
 
 ## 6. Results
 
