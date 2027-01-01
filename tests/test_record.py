@@ -54,6 +54,11 @@ class Recorder(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertIn("よい", r.stdout)
 
+    def test_marks(self):
+        r = run(self.out, "marks", "--marks", "2", "--seconds", "2", "--ports", "X", "Y", "--yes")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(sorted(f.name for f in self.out.glob("mark*.csv")), [f"mark{k}-{n}.csv" for k in range(3) for n in "AB"])
+
     def test_bad_recordings_are_named(self):
         row = lambda k, st: ["0", 65 * k, k, 64, 40] + [1000] * 64 + [st] * 64 + [0] * 256
         self.assertEqual(record.quality([row(k, 5) for k in range(30)], 2), "")

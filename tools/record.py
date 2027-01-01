@@ -6,6 +6,7 @@
     python tools/record.py ports                                 つながっているマイコンの一覧
     python tools/record.py wall  --ports COM5 COM6 COM7          壁に向けた確認(1 回 20 秒)
     python tools/record.py trial --ports COM5 COM6 COM7          動作の記録。途中で止めても、同じコマンドで続きから
+    python tools/record.py marks --ports COM5 COM6               床の印に置いた箱の位置の記録(1 か所 5 秒)
     python tools/record.py check                                 記録の確認
     (どれにも --fake を付けると、マイコンなしで練習できる)
 
@@ -252,6 +253,33 @@ def trial(a):
     print("\n全部終わりました。次は: python tools/record.py check")
 
 
+def marks(a):
+    """A box of erg's size at marks on the floor: how well can the sensors tell where it is?"""
+    links = connect(a)
+    out = Path(a.out)
+    out.mkdir(parents=True, exist_ok=True)
+    seconds = a.seconds or 5
+    for k in range(a.marks + 1):
+        what = "箱をどけて、センサーの前に何もない状態にする" if k == 0 else f"箱の中心を、印 {k} の真上に置く"
+        while True:
+            if ask(f"\n[{k}/{a.marks}] {what}。人は離れて、Enter(やめるときは q): ", a) == "q":
+                [x.close() for x in links.values()]
+                return
+            rows, errors = record(links, seconds)
+            why = {n: errors.get(n) or quality(r, seconds) for n, r in rows.items()}
+            why = {n: w for n, w in why.items() if w}
+            if not why:
+                break
+            print("  記録に失敗しました: " + "、".join(f"{n}: {w}" for n, w in why.items()) + "。もう一度。")
+            if a.fake and a.yes:
+                sys.exit(1)
+        for n, r in rows.items():
+            save(out / f"mark{k}-{n}.csv", r)
+        print("  よい。")
+    [x.close() for x in links.values()]
+    print("\n印の記録が終わりました。")
+
+
 def check(a):
     out, count, bad = Path(a.out), {}, 0
     for j in sorted(out.glob("t*.json")):
@@ -285,10 +313,11 @@ def main():
     for s in (sys.stdout, sys.stderr):
         s.reconfigure(encoding="utf-8", errors="replace")
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("what", choices=["ports", "wall", "trial", "check"])
+    p.add_argument("what", choices=["ports", "wall", "trial", "marks", "check"])
     p.add_argument("--ports", nargs="+")
     p.add_argument("--out", default="recordings/day1")
     p.add_argument("--each", type=int, default=10, help="各動作の回数")
+    p.add_argument("--marks", type=int, default=6, help="床の印の数")
     p.add_argument("--seed", type=int, default=12)
     p.add_argument("--seconds", type=float, default=0)
     p.add_argument("--fake", action="store_true", help="マイコンなしの練習")
@@ -297,11 +326,11 @@ def main():
     a = p.parse_args()
     if a.fake and a.out == "recordings/day1":
         a.out = "recordings/practice"                       # 練習を本物に混ぜない
-    if a.what in ("wall", "trial") and not a.fake and not a.ports:
+    if a.what in ("wall", "trial", "marks") and not a.fake and not a.ports:
         sys.exit("--ports が要ります。例: --ports COM5 COM6 COM7(番号は python tools/record.py ports で分かります)")
     if a.ports and len(a.ports) > 3:
         sys.exit("センサーは 3 台までです。")
-    {"ports": ports, "wall": wall, "trial": trial, "check": check}[a.what](a)
+    {"ports": ports, "wall": wall, "trial": trial, "marks": marks, "check": check}[a.what](a)
 
 
 if __name__ == "__main__":
