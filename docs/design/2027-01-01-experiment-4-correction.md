@@ -140,7 +140,7 @@ In the open room the upper end is 4.0 points, 3 were allowed. So the search stay
 | furniture | 13.9 % | 8.8 % | 8.4 % | -0.4 (-1.3 to 0.0) | +0.01 s |
 | open, the film's distances | 18.5 % | 8.0 % | 8.4 % | +0.4 (-0.8 to +1.7) | 0.00 s |
 
-**The film uses this form.** With G4 passed and dyne's plan below, it may be called a Structure-Native Model: small computations on each board, neighbours only, one global model. It has **no trained part**, and that is said wherever the name is used.
+**The film uses this form** (on the PC, after G9 and G10, see below). With G4 passed and dyne's plan below, it may be called a Structure-Native Model: small computations on each board, neighbours only, one global model. It has **no trained part**, and that is said wherever the name is used.
 
 **G8 passes**: shifts 0.13 to 0.33 s old and occupancy in one byte cost no contacts that can be seen. Seeds 151 to 154, 1000 episodes and 256 pushes per room, 0.10 m/s, without the rule:
 
@@ -172,6 +172,21 @@ Standing is the same. Against no prediction the boards still help: -5.2 (-8.4 to
 
 So it is the borders, not the rate and not the limit. A thing that will cross a border is at times expected by neither board (see section 5, G9). The film's line is near such borders. In the next version of the solver a board predicts its own patches wherever they
 land; it is tested with the same condition on new seeds, as **G10**.
+
+**G10 fails by its condition: with 700 rows by a hair, with 300 rows clearly.** The mended solver (2f407bb), new seeds 191 to 194, 1000 episodes and 265 pushes per room, 0.10 m/s, without the rule:
+
+| room | no prediction | full, every picture | boards, 700 rows | boards, 300 rows | 700 against full, points | 300 against full, points |
+|---|---:|---:|---:|---:|---|---|
+| open, the film's distances | 24.2 % | 12.5 % (33) | 14.0 % (37) | 13.6 % (36) | +1.5 (+0.4 to **+3.02**) | +1.1 (0.0 to +2.6) |
+| furniture | 19.6 % | 11.7 % (31) | 12.8 % (34) | 14.0 % (37) | +1.1 (-0.4 to **+3.02**) | +2.3 (+0.8 to **+4.2**) |
+
+In brackets the contacts in 265 pushes. Allowed was an upper end of 3 points. With 700 rows it is 3.019 in both rooms, 8 pushes of 265; rounded to one place it would read as 3.0. It is not rounded into a pass. Standing is the same.
+
+What can be said: the mended version is better than the first (+1.5 against +3.6 points in the open room, on other episodes), and it is clearly better than no prediction (-10.2 and -6.8 points at 700 rows, intervals below 0). It is most likely a little worse than the full
+computation: three to six contacts more per room, one fewer in one case. What is left was not looked into.
+
+**Consequence, as written before the runs: the PC computes the prediction in the film**, and the film says so. The boards still send their evidence and their statements about erg, and keep their areas' maps. Another look at this needs the maintainer's word,
+a condition of its own, and more episodes than these; it is not repeated here until it passes.
 
 **dyne's plan for the fallback** (dyne branch `603-sums-in-a-graph`, e437d16, not merged; `sim/graph.py`, `sim/devices-fallback.yaml`). Only boards whose areas touch have a link, corners included, and each has one with the PC, which holds the global model and
 no part. The areas are 5, 4 and 5 patches wide and 5 and 4 deep; dyne chose areas of other shapes when left free, and then boards at opposite ends had to talk.
