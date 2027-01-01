@@ -16,6 +16,8 @@ import chain  # noqa: E402
 import places  # noqa: E402
 import world as w  # noqa: E402
 
+torch.set_num_threads(1)   # many small tensors: more threads only wait for each other
+
 
 class Tokens(unittest.TestCase):
     def test_clearance_equals_a_plain_loop_over_all_cells(self):
@@ -61,6 +63,16 @@ class World(unittest.TestCase):
         free = seen * (1 - true)
         self.assertGreater((found * true * seen).sum() / (true * seen).sum(), 0.3)   # only its sides can be seen
         self.assertLess((found * free).sum() / free.sum(), 0.06)
+
+    def test_erg_leaves_nothing_beside_itself(self):
+        wd = w.World(60, 13)
+        wd.a = wd.b = wd.a + 50                                 # an empty room
+        wd.box = wd.box + 50
+        wd.len = torch.ones_like(wd.len)
+        for _ in range(60):
+            wd.sense()
+            wd.move(torch.tensor([[0.15, 0.0, 0.0]]).expand(60, 3))
+        self.assertEqual((wd.twin()[0] > 0.5).sum().item(), 0)
 
     def test_cells_under_erg_hold_no_evidence(self):
         wd = w.World(20, 12)
@@ -131,6 +143,11 @@ class Commands(unittest.TestCase):
         self.assertEqual(first, self.run_it("none", "--n", "40", "--seed", "3"))
         share = lambda text: float(text.split("collision")[1].split("%")[0])
         self.assertLess(share(self.run_it("true", "--n", "40", "--seed", "3")), share(first) - 20)
+
+    def test_perfect_sensors_give_what_the_true_state_gives(self):
+        figures = lambda text: text.split("collision")[1]
+        perfect = self.run_it("twin-last-plain", "--perfect", "--n", "15", "--seed", "3")
+        self.assertEqual(figures(perfect), figures(self.run_it("true-last", "--n", "15", "--seed", "3")))
 
     def test_without_any_token_erg_does_not_move(self):
         out = self.run_it("twin-last-plain", "--n", "10", "--seed", "3", "--loss", "1.0")

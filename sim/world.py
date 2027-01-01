@@ -138,6 +138,8 @@ class World:
         """One frame of every sensor into the evidence of the cells. Cells under erg (where it is believed to be) are
         left out: evidence there is set to none."""
         pos, th, r, nothing = self._ranges()
+        where = self.erg if believed is None else believed
+        own = self._erg_itself(pos, th, r, where)
         s = (torch.arange(int(RANGE / 0.05)) + 0.5) * 0.05
         # the free stretch of a zone: its middle and its two quarters, as a zone is a cone
         ev = torch.zeros(self.n, NX * NY)
@@ -149,16 +151,22 @@ class World:
             inside = (ix >= 0) & (ix < NX) & (iy >= 0) & (iy < NY)
             cell = (iy.clamp(0, NY - 1) * NX + ix.clamp(0, NX - 1)).reshape(-1)
             free = (s < r[..., None] - 0.08) & inside
-            hit = ((s - r[..., None] - 0.05).abs() < 0.05) & inside & ~nothing[..., None]
+            hit = ((s - r[..., None] - 0.05).abs() < 0.05) & inside & ~(nothing | own)[..., None]
             ev.index_add_(1, cell, free.reshape(self.n, -1).float())
             hitn.index_add_(1, cell, hit.reshape(self.n, -1).float())
         seen = (ev + hitn) > 0
         step = torch.where(hitn > 0, L_HIT, torch.where(ev > 0, L_FREE, 0.0))
         self.logodds = (torch.where(seen, self.logodds, self.logodds * KEEP) + step).clamp(-L_MAX, L_MAX)
         self.seen_at = torch.where(seen, torch.tensor(self.t), self.seen_at)
-        where = self.erg if believed is None else believed
         under = (CELLS - where[:, None]).norm(dim=-1) < ERG_R + 0.1
         self.logodds = torch.where(under, torch.tensor(0.0), self.logodds)
+
+    @staticmethod
+    def _erg_itself(pos, th, r, where):
+        """Readings that erg explains: the point measured is on erg, as far as the width of a zone lets one tell. Such a reading leaves no
+        occupied cell; otherwise cells just outside erg would stay occupied and erg would stop for itself."""
+        hit = pos[:, None] + r[..., None] * torch.stack([th.cos(), th.sin()], -1)
+        return (hit - where[:, None, None]).norm(dim=-1) < ERG_R + 0.05 + r * math.sin(FOV / ZONES / 2)
 
     def twin(self):
         """(probability that each cell is occupied, 1 where the cell was seen in the last second). A cell without
