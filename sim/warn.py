@@ -65,9 +65,9 @@ class Seen:
         return torch.where(stands & (arrived > 0.1), arrived, torch.tensor(0.0))     # s that somebody has stood at the thing here, 0 if nobody
 
 
-def constant_velocity(now, before, R=6, most=None):
-    """Every patch with something in it is moved on with the shift (up to R cells, 0.6 m, in 0.52 s) that maps the earlier picture of its
-    surroundings (0.9 m) best on the present one. most: cells, nothing is moved farther than that along x or y."""
+def shifts(now, before, R=6):
+    """For every patch the shift (cells, up to R along x and y, in 0.52 s) that maps the earlier picture of its surroundings (0.9 m) best on the
+    present one: (n, patches) twice."""
     n = len(now)
     a = now.reshape(n, 1, w.NY, w.NX)
     b = torch.nn.functional.pad(before.reshape(n, 1, w.NY, w.NX), (R, R, R, R))
@@ -78,7 +78,16 @@ def constant_velocity(now, before, R=6, most=None):
             e = torch.nn.functional.avg_pool2d(e, 9, stride=3, padding=3, count_include_pad=False).reshape(n, -1) + 2e-4 * math.hypot(dx, dy)
             take = e < best
             best, sx, sy = torch.where(take, e, best), torch.where(take, float(dx), sx), torch.where(take, float(dy), sy)
-    occ = w.to_patches(now)
+    return sx, sy
+
+
+def constant_velocity(now, before, R=6, most=None):
+    """Every patch with something in it is moved on with its shift. most: cells, nothing is moved farther than that along x or y."""
+    return moved(now, *shifts(now, before, R), most)
+
+
+def moved(now, sx, sy, most=None):
+    n, occ = len(now), w.to_patches(now)
     cell = w.to_patches(torch.arange(w.NX * w.NY).float()[None])[0].long()
     ix, iy = cell % w.NX, cell // w.NX
     out = []

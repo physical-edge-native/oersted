@@ -76,7 +76,7 @@ def data(a):
 def run(a):
     how = {"no prediction": {}, "constant velocity": dict(predict="constant velocity", threshold=0.3)}
     for name in a.also:
-        how[name] = dict(predict=name, threshold=0.3)
+        how[name] = dict(predict=Old() if name == "old shifts" else name, threshold=0.3)
     for t in a.thresholds:
         how[f"corrected at {t:g}"] = dict(predict=Corrected(a.model), threshold=t)
         if a.alone:
@@ -86,6 +86,8 @@ def run(a):
     out = {}
     for policy in ["the same at 0.10 m/s"] + ["rule, at 0.10 m/s"] * a.rule:
         for name, kw in how.items():
+            if name == "old shifts":
+                kw["predict"] = Old()                         # every run begins without a past
             r, wd = walk.run(policy, a.n, a.seed, a.film or a.furniture, furniture=a.furniture, **kw)
             out.update({f"{policy} / {name}:{k}": v.numpy() for k, v in r.items()})
             into = wd.moves & (wd.along == 0)
@@ -104,6 +106,21 @@ def shares(frame, p, erg_r=w.ERG_R, gate=0.10):
     off = erg_r - far
     use = ((off.abs() < gate) & ~nothing).float()
     return (d / far[..., None] * (off * use)[..., None]).sum(2), use.sum(2)
+
+
+class Old:
+    """Constant velocity, at most 1.2 m, as a board can manage it (dyne#656): occupancy in one byte, and shifts that are from `late` to
+    `late + every - 1` frames old, because a step's time does not suffice for all patches and a neighbour's shift arrives one step later."""
+
+    def __init__(self, late=2, every=4):
+        self.late, self.every, self.k, self.found = late, every, 0, None
+
+    def maps(self, pictures, dwell):
+        byte = [(p * 255).round() / 255 for p in (pictures[-1], pictures[-1 - self.late], pictures[-1 - self.late - W.BACK[0]])]
+        if self.found is None or self.k % self.every == 0:
+            self.found = W.shifts(byte[1], byte[2])
+        self.k += 1
+        return W.moved(byte[0], *self.found, 12)
 
 
 class Finder:

@@ -58,6 +58,10 @@ all four conditions.
   threshold 0.3, seeds 109 to 112, 1000 episodes per room. If it fails, the fallback is not called neighbours-only, and so not a Structure-Native Model.
 - 2027-01-01, **after G6 had failed** (section 6) and before its own runs: **G7**, a second attempt at the same aim. The search stays at 6 cells, which reads at most 3 patches far, but no thing is moved more than 12 cells (1.2 m, 4 patches) along x
   or y. Only things faster than 0.6 m/s are cut short, and only at 1.5 and 2 s. Same pass condition as G6, seeds 113 to 116. There will be no third attempt on this question before real recordings exist.
+- 2027-01-01, before its runs: **G8**, constant velocity as a board can manage it. By an estimate of the session that works on dyne's boards (dyne#656, instruction counts times 310 ns, no board ran it) the full search of shifts takes about 1.4 s per
+  step on the slowest board; the 0.093 s in experiment 5 came from a count of operations and is wrong. What fits: search only patches that hold something, within a fixed time per step, so that some shifts are old. Tested as a worst case: every shift
+  0.13 to 0.33 s old, occupancy in one byte. Passes if, against fresh shifts (1.2 m), contact is at most 3 points more (upper end) and standing at most 0.3 s more, furniture room and open room, 0.10 m/s, without the rule, seeds 151 to 154, 1000
+  episodes per room.
 
 ## 6. Results
 
