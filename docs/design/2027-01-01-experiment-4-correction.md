@@ -75,4 +75,4 @@ Counted again with 10 cm on new seeds 105 to 108, 1000 episodes per room (range 
 | furniture | 97.7 to 98.7 % | 48.0 to 48.4 % | +49.5 to +50.3 points |
 | open | 98.0 to 98.7 % | 47.9 to 48.4 % | +49.9 to +50.3 points |
 
-Simulated erg is a disc of known radius that walks a straight line at a known speed. Arms, legs and turning come with the recording of the real erg.
+Simulated erg is a disc of known radius that walks a straight line at a constant speed. Arms, legs and turning come with the recording of the real erg.
