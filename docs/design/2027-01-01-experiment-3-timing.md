@@ -213,6 +213,24 @@ level, 83 % with every second one or all raised, 95 % with the seventh; with nob
 these readings too. Same runs as above
 for "stops" and for the rule (seeds 81 to 84). Expected: E5 with every second sensor raised the rule has fewer contacts than with all level (interval below 0).
 
+## 4c. Prediction, or only standing farther away?
+
+Written after the runs with seeds 81 to 84 were seen and before the runs below. Seen there: at the film's distances constant velocity lowers the contacts a great deal without more standing, and the
+trained model hardly. But on the tuning seed (71) a margin of 20 cm more beside erg, without any prediction, did as well as constant velocity at the same standing. With things near erg's way the same
+margin makes erg stand 4.1 s instead of 0.5.
+
+So the comparison is made where it is fair to both, at 0.10 m/s, with and without the rule, seeds 85 to 88, 1000 episodes per case: no prediction; constant velocity (threshold 0.3); **20 cm more margin**;
+the trained model at 0.01, the threshold at which it reacts at all here. Two rooms: the film's distances, and the same with a **thing that only stands there, 12 to 20 cm beside erg as it passes**,
+on the side away from the person.
+
+| | Hypothesis | Passes if |
+|---|---|---|
+| F1 | In the open room a prediction gives nothing that a wider margin does not | constant velocity minus wider margin: contact within 5 points either way (the whole interval), standing within 0.2 s |
+| F2 | With furniture beside the way it does | constant velocity has at least 1 s less standing than the wider margin (interval), at no more than 5 points more contact (upper end) |
+| F3 | The trained model beats constant velocity | contact lower, interval below 0, at no more standing. Expected: no |
+
+"Prediction helps" is claimed only for a room in which it beats the wider margin.
+
 ## 5. If the sensors see too little: options with equipment at hand
 
 A proposal, not a decision. Nothing is bought.
