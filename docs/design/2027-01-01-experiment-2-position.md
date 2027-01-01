@@ -34,6 +34,10 @@ Assumed errors of `reckon`, **not measured** (erg has not walked yet): start 2 c
 factor with a standard deviation of 10 %, one factor forward and one sideways; gyroscope drift 0.1 degrees/s. It is also run
 with these doubled.
 
+On the robot, `reckon` gets its input from erg's `leg_state` message, ten times a second and leg (erg#250): the mean forward and sideways velocity and the mean yaw rate since
+the message before, with the gyroscope's offset while standing taken off, and a mark that says whether they are valid. Written and tested in erg without a robot; the errors
+above stay assumptions until erg walks.
+
 Measures: error of position and heading at the end and its 90th percentile over the walk; collisions against the
 same chain with the true position.
 
