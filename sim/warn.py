@@ -65,10 +65,10 @@ class Seen:
         return torch.where(stands & (arrived > 0.1), arrived, torch.tensor(0.0))     # s that somebody has stood at the thing here, 0 if nobody
 
 
-def constant_velocity(now, before):
-    """Every patch with something in it is moved on with the shift (up to 0.6 m in 0.52 s) that maps the earlier picture of its
+def constant_velocity(now, before, R=6):
+    """Every patch with something in it is moved on with the shift (up to R cells, 0.6 m, in 0.52 s) that maps the earlier picture of its
     surroundings (0.9 m) best on the present one."""
-    n, R = len(now), 6
+    n = len(now)
     a = now.reshape(n, 1, w.NY, w.NX)
     b = torch.nn.functional.pad(before.reshape(n, 1, w.NY, w.NX), (R, R, R, R))
     best, sx, sy = torch.full((n, w.N_PATCH), 1e9), torch.zeros(n, w.N_PATCH), torch.zeros(n, w.N_PATCH)

@@ -86,8 +86,8 @@ def run(name, n, seed, film, layout="level", predict=None, threshold=0.5, empty=
         if predict is not None and len(pictures) == 16:
             if hasattr(predict, "maps"):
                 later = predict.maps(pictures, dwell)
-            elif predict == "constant velocity":
-                later = W.constant_velocity(now, pictures[-1 - W.BACK[0]])
+            elif isinstance(predict, str):
+                later = W.constant_velocity(now, pictures[-1 - W.BACK[0]], {"constant velocity": 6, "constant velocity, short reach": 3}[predict])
             else:
                 q = predict.forward(W.inputs(pictures, dwell, False, False))
                 later = [w.to_cells(q[..., 9 * i:9 * i + 9]) for i in range(5)]

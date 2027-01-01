@@ -52,6 +52,10 @@ all four conditions.
   prediction 11.1 / 1.19; corrected at 0.1, 0.15, 0.2, 0.3, 0.4, 0.5: 0.0 / 3.95, 0.0 / 2.86, 3.7 / 1.83, 7.4 / 1.21, 7.4 / 1.20, 7.4 / 1.20. The same threshold serves the two variants of G3.
 - On the held-out eighth of the training data (1200 moments) the mean squared error 2 s ahead is 0.0205 for constant velocity, 0.0154 with a constant correction per cell (the mean), 0.0081 with the trained model, 0.0082 trained
   without a global model. With the trained global correction set to zero the error is the same to five decimals: its part of the output is 0.0009 on average, the whole output 0.056.
+- 2027-01-01, before its runs: **section 2 is wrong where it says that a board needs only its own and its neighbours' cells** for constant velocity. As simulated, a patch's prediction 2 s ahead depends on patches up to 8 away (2.4 m), which
+  can pass over a whole board's area: the search goes up to 6 cells in 0.52 s, 1.15 m/s. New **G6**: with a search up to 3 cells (0.58 m/s; the film has 0.3 to 0.5) a prediction reaches at most 4 patches far, which stays within
+  the boards whose areas touch. Passes if, against 6 cells, contact is at most 3 points more (upper end) and standing at most 0.3 s more, in the furniture room and in the open room with the film's distances, 0.10 m/s, without the rule,
+  threshold 0.3, seeds 109 to 112, 1000 episodes per room. If it fails, the fallback is not called neighbours-only, and so not a Structure-Native Model.
 
 ## 6. Results
 
