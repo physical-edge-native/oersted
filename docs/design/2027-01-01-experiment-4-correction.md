@@ -196,6 +196,18 @@ computation: three to six contacts more per room, one fewer in one case. What is
 **Consequence, as written before the runs: the PC computes the prediction in the film**, and the film says so. The boards still send their evidence and their statements about erg, and keep their areas' maps. Another look at this needs the maintainer's word,
 a condition of its own, and more episodes than these; it is not repeated here until it passes.
 
+**G11, the larger and last test, passes.** It was made after G10 had failed by 0.019 points; both belong together. Unchanged solver (2f407bb), 700 rows, every cell of a neighbour one step old. Seeds 201 to 216, 4000 episodes and 1011 pushes per room, 0.10 m/s, without the
+rule, scored once, after all 32 runs had finished:
+
+| room | no prediction | full, every picture | boards, 700 rows | boards against full, points | standing |
+|---|---:|---:|---:|---|---:|
+| open, the film's distances | 18.7 % | 9.4 % (95) | 10.2 % (103) | +0.79 (-0.10 to +1.68) | 0.00 s |
+| furniture | 14.8 % | 6.8 % (69) | 8.1 % (82) | +1.29 (+0.50 to +2.18) | 0.00 s |
+
+Allowed was an upper end of 3 points. Against no prediction: -8.5 (-10.3 to -6.8) and -6.7 points (-8.3 to -5.2). **The boards' version is a little worse than the full computation**: in the furniture room the interval lies above 0, 13 contacts more in 1011 pushes.
+
+**What follows:** the boards' version is a candidate for the film. It is not chosen: its speed has not been measured on a board (2027-01-12), and the maintainer chooses. Until then the plan stays that the PC computes the prediction.
+
 **dyne's plan for the fallback** (dyne branch `603-sums-in-a-graph`, e437d16, not merged; `sim/graph.py`, `sim/devices-fallback.yaml`). Only boards whose areas touch have a link, corners included, and each has one with the PC, which holds the global model and
 no part. The areas are 5, 4 and 5 patches wide and 5 and 4 deep; dyne chose areas of other shapes when left free, and then boards at opposite ends had to talk.
 
