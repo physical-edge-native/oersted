@@ -58,6 +58,8 @@ class Seen:
         self.free_at = torch.where(now < 0.02, torch.tensor(float(t)), self.free_at)
         there = ~self.since.isinf()
         age = torch.where(there, t - self.since, torch.tensor(-1.0))
+        self.old = there & ~self.came & (age > 2.0)
+        self.arrived = there & self.came
         stands = spread(torch.where(there & ~self.came, age, torch.tensor(-1.0)), 0.3) > 2.0      # a thing that was there before
         arrived = spread(torch.where(there & self.came, age, torch.tensor(-1.0)), REACH)
         return torch.where(stands & (arrived > 0.1), arrived, torch.tensor(0.0))     # s that somebody has stood at the thing here, 0 if nobody

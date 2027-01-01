@@ -19,7 +19,10 @@ AWAY = 9.0                  # where things are that an episode does not have
 
 
 class Person(w.World):
-    def __init__(self, n, seed):
+    def __init__(self, n, seed, around=False, film=False):
+        """around: the person stands on the far side of the thing (half of the episodes) or beside it along erg's way, and pushes away
+        from where they stand. Otherwise always on the far side, so that every push goes into erg's way.
+        film: erg's way is 0.7 m from a wall; things start with their near side at least 1 m from it and are pushed at 0.3 to 0.5 m/s."""
         super().__init__(n, seed)
         g = self.g
         u = lambda a, b: a + (b - a) * torch.rand(n, generator=g)
@@ -27,14 +30,17 @@ class Person(w.World):
         self.y = u(0.9, 1.8)                                     # erg's way: a straight line along x
         self.erg = torch.stack([torch.full((n,), 3.6), self.y], -1)
         self.goal = torch.stack([torch.full((n,), 0.6), self.y], -1)
+        if film:
+            self.y = torch.full((n,), 0.7)
         side = torch.where(w.H - self.y > self.y, 1.0, -1.0)     # the side of the way with more room
         room = torch.where(side > 0, w.H - self.y, self.y)
         self.side = side
         # the person stands in front of the sensors, which are 0.35 m from the walls
-        off = 0.5 + (room - 0.78 - 0.5).clamp(min=0) * torch.rand(n, generator=g)
+        least = 1.2 if film else 0.5                             # of the thing's middle
+        off = least + (room - 0.78 - least).clamp(min=0) * torch.rand(n, generator=g)
         self.arrive, stop = WARM + u(0.0, 5.0), u(0.5, 3.0)
-        self.push = u(0.3, 1.0)                                  # m/s
-        self.far = u(0.8, 1.6)
+        self.push = u(0.3, 0.5 if film else 1.0)                 # m/s
+        self.far = u(0.8, 1.6) + (0.5 if film else 0.0)
         # where along the way: 0 to 0.8 m ahead of erg when the thing would reach it
         reach = self.arrive + stop + (off - 0.38).clamp(min=0) / self.push
         x = (3.6 - SPEED * (reach - WARM).clamp(min=0) - u(0.0, 0.8)).clamp(0.5, 3.6)
@@ -47,14 +53,20 @@ class Person(w.World):
         self.leave = torch.where(self.passes, self.arrive, self.arrive + stop)
         self.walk = u(0.6, 1.2)
         self.come, self.go = torch.where(flip(), 1.0, -1.0), torch.where(flip(), 1.0, -1.0)   # from which side along x, and to
-        self.stand = torch.stack([x, (self.y + side * (off + 0.33)).clamp(0.08, w.H - 0.08)], -1)
+        self.along = torch.zeros(n)                              # 1, -1: pushed along x; 0: into erg's way
+        if around:
+            self.along = torch.where(flip(), torch.where(flip(), 1.0, -1.0), torch.tensor(0.0))
+        into = (self.along == 0).float()
+        self.to = torch.stack([self.along, -side * into], -1)    # the direction of a push
+        self.stand = (self.thing - self.to * torch.where(into > 0, 0.33, 0.38)[:, None]).clamp(min=0.08)
+        self.at = None                                           # erg's place along x, where it does not simply walk on
 
     def shift(self, t):
         """How far the thing has been moved at time t."""
         return torch.minimum((t - self.start).clamp(min=0) * self.push, self.far)
 
     def thing_at(self, t):
-        return torch.stack([self.thing[:, 0], self.thing[:, 1] - self.side * self.shift(t)], -1)
+        return self.thing + self.to * self.shift(t)[:, None]
 
     def box_at(self, t):
         return torch.where(self.chair[:, None], torch.tensor(AWAY), self.thing_at(t))
@@ -63,8 +75,8 @@ class Person(w.World):
         """The person: along the far side of the thing, so that only moving it brings anything into erg's way."""
         before = (self.arrive - t).clamp(min=0) * self.walk
         after = torch.where(self.moves, torch.tensor(0.0), (t - self.leave).clamp(min=0) * self.walk)
-        x = self.stand[:, 0] + self.come * before + torch.where(self.passes, -self.come, self.go) * after
-        return torch.stack([x, self.stand[:, 1] - self.side * self.shift(t)], -1), (before > 0) | (after > 0)
+        x = self.come * before + torch.where(self.passes, -self.come, self.go) * after
+        return self.stand + self.to * self.shift(t)[:, None] + torch.stack([x, torch.zeros(self.n)], -1), (before > 0) | (after > 0)
 
     def round_things(self, t):
         p, walking = self.body_at(t)

@@ -136,6 +136,45 @@ applied to it; its false alarms are reported as its cost. The person stands wher
 because it happens in both halves alike and could tell nothing. In about 80 % of the movements the way is blocked less than 1.38 s (erg's stop and the
 distance kept) after the first movement: **for those no method that waits for a movement can be in time**, however good it is.
 
+## 4b. What the scene allows, and milder rules
+
+**Conditions of the scene, not a merit of any model** (`sim/scene_table.py`, geometry only; a 40 x 30 cm box pushed straight across erg's way; erg reacts 0.24 s
+after the first movement as if everything were seen perfectly; stopping distances from erg's MuJoCo model: at most 10.7 cm from 0.15 m/s, 4.9 cm from 0.10, 1.6 cm
+from 0.05).
+
+Time from the first movement until the box is 10 cm from erg's side, if erg is in its track:
+
+| box starts at | 0.3 m/s | 0.5 m/s | 1.0 m/s |
+|---|---:|---:|---:|
+| 0.5 m | 0.7 s | 0.4 s | 0.2 s |
+| 1.0 m | 2.4 s | 1.4 s | 0.7 s |
+| 1.5 m | 4.1 s | 2.4 s | 1.2 s |
+
+Contact, in % of the places erg can be in when the movement starts (its edge 0 to 0.6 m before the track, or inside it):
+
+| box starts at | pushed at | not yet in the track, walks on | stops, from 0.15 m/s | from 0.10 m/s | from 0.05 m/s | already in the track, walks on |
+|---|---:|---:|---:|---:|---:|---:|
+| 0.5 m | 0.3 m/s | 70 % | 24 % | 12 % | 5 % | 70 % |
+| 0.5 m | 1.0 m/s | 20 % | 17 % | 11 % | 5 % | 90 % |
+| 1.0 m | 0.3 m/s | 100 % | 24 % | 12 % | 5 % | 37 % |
+| 1.0 m | 0.5 m/s | 66 % | 24 % | 12 % | 5 % | 62 % |
+| 1.5 m | 0.3 m/s | 100 % | 24 % | 12 % | 5 % | 4 % |
+| 1.5 m | 0.5 m/s | 91 % | 24 % | 12 % | 5 % | 42 % |
+
+- **Outside the track erg is safe if it keeps 15 cm from it**: whatever the speed of the push, it stops in time. All contacts of the columns "stops" are places nearer than that.
+- **Inside the track nothing helps but not being there.** Crossing takes 5 s. So the useful rule is not "stop near a person at a thing" but
+  "**do not enter the track of a thing at which a person stands**".
+
+**Closed loop** (`sim/walk.py`): erg walks on a line, slows or stops, with what the simulated sensors see, 0.26 s old. The person stands behind the thing (half of
+the episodes) or beside it, and pushes away from themselves, so that only some pushes come into erg's way. Policies: walks on; stops for what is in
+its way (from 0.15, 0.10, 0.05 m/s); in addition the rule with 15 or 30 cm kept, the rule only if the person is behind the thing as seen from erg's way, and slowing
+down to 0.05 m/s in place of waiting. The same with the distances proposed for the film: things start 1 m or more from erg's way and are
+pushed at 0.3 to 0.5 m/s. 1000 episodes each (seeds 61 to 64). Measures: contact among the pushes into the way; seconds stood in episodes in which nothing came.
+
+Expected before the counted runs (after 100 episodes with seed 802): E1 the rule lowers contacts against stopping alone (interval below 0); E2 the rule "only
+behind" costs less standing than the full rule, at no more than 5 points more contacts; E3 slower walking lowers contacts more than the rule does, because the
+sensors often do not see a person behind a box; E4 with the film's distances, stopping with the rule has contacts in at most 5 % of the pushes into the way.
+
 ## 5. If the sensors see too little: options with equipment at hand
 
 A proposal, not a decision. Nothing is bought.
