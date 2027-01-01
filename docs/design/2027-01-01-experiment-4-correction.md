@@ -134,6 +134,15 @@ In the open room the upper end is 4.0 points, 3 were allowed. So the search stay
 
 **The film uses this form.** With G4 passed and dyne's plan below, it may be called a Structure-Native Model: small computations on each board, neighbours only, one global model. It has **no trained part**, and that is said wherever the name is used.
 
+**G8 passes**: shifts 0.13 to 0.33 s old and occupancy in one byte cost no contacts that can be seen. Seeds 151 to 154, 1000 episodes and 256 pushes per room, 0.10 m/s, without the rule:
+
+| room | no prediction | fresh shifts | old shifts | old against fresh, points | standing |
+|---|---:|---:|---:|---|---:|
+| furniture | 14.1 % | 7.4 % | 7.0 % | -0.4 (-2.3 to +1.6) | +0.01 s |
+| open, the film's distances | 19.1 % | 10.5 % | 10.5 % | 0.0 (-2.0 to +2.0) | +0.01 s |
+
+So the short search of dyne#656 may be used if it finds the same shifts and no shift gets older than 0.33 s. Not tested: older ones, patches left out of the search, and the comparison picture exactly 0.5 s old. Whether a board is fast enough is not shown by this.
+
 **dyne's plan for the fallback** (dyne branch `603-sums-in-a-graph`, e437d16, not merged; `sim/graph.py`, `sim/devices-fallback.yaml`). Only boards whose areas touch have a link, corners included, and each has one with the PC, which holds the global model and
 no part. The areas are 5, 4 and 5 patches wide and 5 and 4 deep; dyne chose areas of other shapes when left free, and then boards at opposite ends had to talk.
 
