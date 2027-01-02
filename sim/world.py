@@ -86,18 +86,30 @@ class World:
         f = torch.where(back, 1 - f, f)
         return self.a + (self.b - self.a) * f[..., None]
 
+    def round_things(self, t):
+        """Centres (n, things, 2) and radii (things,) of everything round, erg not among them."""
+        return self.discs(t), torch.full((N_DISC,), DISC_R)
+
+    def box_at(self, t):
+        return self.box
+
     def occupied(self, t):
         """The true occupancy of every cell at time t, erg left out: a cell is occupied if its centre is in a thing."""
-        d = self.discs(t)
-        o = ((CELLS - d[:, :, None]).norm(dim=-1) < DISC_R + CELL / 4).any(1)
-        q = (CELLS - self.box[:, None]).abs()
+        d, radii = self.round_things(t)
+        o = ((CELLS - d[:, :, None]).norm(dim=-1) < radii[:, None] + CELL / 4).any(1)
+        q = (CELLS - self.box_at(t)[:, None]).abs()
         return (o | ((q[..., 0] < BOX[0]) & (q[..., 1] < BOX[1]))).float()
 
     def gap(self, t):
         """The distance between erg's edge and the nearest thing (negative: touching), (n,)."""
-        d = (self.discs(t) - self.erg[:, None]).norm(dim=-1).min(1).values - DISC_R
-        q = ((self.erg - self.box).abs() - torch.tensor(BOX)).clamp(min=0).norm(dim=-1)
+        d, radii = self.round_things(t)
+        d = ((d - self.erg[:, None]).norm(dim=-1) - radii).min(1).values
+        q = ((self.erg - self.box_at(t)).abs() - torch.tensor(BOX)).clamp(min=0).norm(dim=-1)
         return torch.minimum(d, q) - ERG_R
+
+    def _above(self):
+        """What sensors that stand higher see above the low things, as _ranges; None without such sensors (see person.py)."""
+        return None
 
     def _ranges(self):
         """What the sensors see: (n, sensors, zones), RANGE where nothing is hit; the shortest of SUB rays per zone."""
@@ -108,15 +120,16 @@ class World:
         th = yaw[:, None] + off
         d = torch.stack([th.cos(), th.sin()], -1)                      # (S, k, 2)
         best = torch.full((self.n, len(SENSORS), k), RANGE)
-        centres = torch.cat([self.discs(self.t), self.erg[:, None]], 1)  # erg is seen too
-        radii = torch.tensor([DISC_R] * N_DISC + [ERG_R])
+        centres, radii = self.round_things(self.t)
+        centres = torch.cat([centres, self.erg[:, None]], 1)            # erg is seen too
+        radii = torch.cat([radii, torch.tensor([ERG_R])])
         m = centres[:, None] - pos[:, None]                            # (n, S, objects, 2)
         along = torch.einsum("nsoc,skc->nsok", m, d)
         h2 = (m ** 2).sum(-1)[..., None] - along ** 2
         hit = along - (radii[:, None] ** 2 - h2).clamp(min=0).sqrt()
         hit = torch.where((h2 < radii[:, None] ** 2) & (hit > 0), hit, torch.tensor(RANGE))
         best = torch.minimum(best, hit.min(2).values)
-        rel = self.box[:, None, None] - pos[:, None]
+        rel = self.box_at(self.t)[:, None, None] - pos[:, None]
         half = torch.tensor(BOX)
         dd = torch.where(d.abs() < 1e-9, torch.tensor(1e-9), d)
         t0, t1 = (rel - half) / dd, (rel + half) / dd
@@ -140,6 +153,7 @@ class World:
         pos, th, r, nothing = self._ranges()
         where = self.erg if believed is None else believed
         own = self._erg_itself(pos, th, r, where)
+        pos0, th0, r0, nothing0 = pos, th, r, nothing            # kept: the names are used again for sensors that stand higher
         s = (torch.arange(int(RANGE / 0.05)) + 0.5) * 0.05
         # the free stretch of a zone: its middle and its two quarters, as a zone is a cone
         ev = torch.zeros(self.n, NX * NY)
@@ -154,12 +168,23 @@ class World:
             hit = ((s - r[..., None] - 0.05).abs() < 0.05) & inside & ~(nothing | own)[..., None]
             ev.index_add_(1, cell, free.reshape(self.n, -1).float())
             hitn.index_add_(1, cell, hit.reshape(self.n, -1).float())
+        above = self._above()
+        if above is not None:                                    # hits only: free above a box says nothing about the floor
+            pos, th, r, nothing = above
+            for q in (-0.33, 0.0, 0.33):
+                a = th + q * FOV / ZONES
+                p = pos[:, None, None] + s[:, None] * torch.stack([a.cos(), a.sin()], -1)[:, :, None]
+                ix, iy = (p[..., 0] / CELL).floor().long(), (p[..., 1] / CELL).floor().long()
+                inside = (ix >= 0) & (ix < NX) & (iy >= 0) & (iy < NY)
+                hit = ((s - r[..., None] - 0.05).abs() < 0.05) & inside & ~nothing[..., None]
+                hitn.index_add_(1, (iy.clamp(0, NY - 1) * NX + ix.clamp(0, NX - 1)).reshape(-1), hit.reshape(self.n, -1).float())
         seen = (ev + hitn) > 0
         step = torch.where(hitn > 0, L_HIT, torch.where(ev > 0, L_FREE, 0.0))
         self.logodds = (torch.where(seen, self.logodds, self.logodds * KEEP) + step).clamp(-L_MAX, L_MAX)
         self.seen_at = torch.where(seen, torch.tensor(self.t), self.seen_at)
         under = (CELLS - where[:, None]).norm(dim=-1) < ERG_R + 0.1
         self.logodds = torch.where(under, torch.tensor(0.0), self.logodds)
+        return pos0, th0, r0, nothing0                           # the readings themselves, for finding erg (pose.py)
 
     @staticmethod
     def _erg_itself(pos, th, r, where):

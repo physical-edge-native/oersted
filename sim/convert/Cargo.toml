@@ -1,0 +1,12 @@
+# dyne's own training and conversion, with a setting its command does not offer: the width of the small models.
+[package]
+name = "oersted-convert"
+version = "0.0.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[dependencies]
+dyne-split = { git = "https://github.com/physical-edge-native/dyne", rev = "700a3c6795c54ff387c56007545590e6b4c6554c" }
+
+[workspace]
