@@ -1,0 +1,563 @@
+place 0 0.15 0.15 0.1
+place 1 0.45 0.15 0.1
+place 2 0.75 0.15 0.1
+place 3 1.05 0.15 0.1
+place 4 1.35 0.15 0.1
+place 5 1.65 0.15 0.1
+place 6 1.95 0.15 0.1
+place 7 2.25 0.15 0.1
+place 8 2.55 0.15 0.1
+place 9 2.85 0.15 0.1
+place 10 3.15 0.15 0.1
+place 11 3.45 0.15 0.1
+place 12 3.75 0.15 0.1
+place 13 4.05 0.15 0.1
+place 14 0.15 0.45 0.1
+place 15 0.45 0.45 0.1
+place 16 0.75 0.45 0.1
+place 17 1.05 0.45 0.1
+place 18 1.35 0.45 0.1
+place 19 1.65 0.45 0.1
+place 20 1.95 0.45 0.1
+place 21 2.25 0.45 0.1
+place 22 2.55 0.45 0.1
+place 23 2.85 0.45 0.1
+place 24 3.15 0.45 0.1
+place 25 3.45 0.45 0.1
+place 26 3.75 0.45 0.1
+place 27 4.05 0.45 0.1
+place 28 0.15 0.75 0.1
+place 29 0.45 0.75 0.1
+place 30 0.75 0.75 0.1
+place 31 1.05 0.75 0.1
+place 32 1.35 0.75 0.1
+place 33 1.65 0.75 0.1
+place 34 1.95 0.75 0.1
+place 35 2.25 0.75 0.1
+place 36 2.55 0.75 0.1
+place 37 2.85 0.75 0.1
+place 38 3.15 0.75 0.1
+place 39 3.45 0.75 0.1
+place 40 3.75 0.75 0.1
+place 41 4.05 0.75 0.1
+place 42 0.15 1.05 0.1
+place 43 0.45 1.05 0.1
+place 44 0.75 1.05 0.1
+place 45 1.05 1.05 0.1
+place 46 1.35 1.05 0.1
+place 47 1.65 1.05 0.1
+place 48 1.95 1.05 0.1
+place 49 2.25 1.05 0.1
+place 50 2.55 1.05 0.1
+place 51 2.85 1.05 0.1
+place 52 3.15 1.05 0.1
+place 53 3.45 1.05 0.1
+place 54 3.75 1.05 0.1
+place 55 4.05 1.05 0.1
+place 56 0.15 1.35 0.1
+place 57 0.45 1.35 0.1
+place 58 0.75 1.35 0.1
+place 59 1.05 1.35 0.1
+place 60 1.35 1.35 0.1
+place 61 1.65 1.35 0.1
+place 62 1.95 1.35 0.1
+place 63 2.25 1.35 0.1
+place 64 2.55 1.35 0.1
+place 65 2.85 1.35 0.1
+place 66 3.15 1.35 0.1
+place 67 3.45 1.35 0.1
+place 68 3.75 1.35 0.1
+place 69 4.05 1.35 0.1
+place 70 0.15 1.65 0.1
+place 71 0.45 1.65 0.1
+place 72 0.75 1.65 0.1
+place 73 1.05 1.65 0.1
+place 74 1.35 1.65 0.1
+place 75 1.65 1.65 0.1
+place 76 1.95 1.65 0.1
+place 77 2.25 1.65 0.1
+place 78 2.55 1.65 0.1
+place 79 2.85 1.65 0.1
+place 80 3.15 1.65 0.1
+place 81 3.45 1.65 0.1
+place 82 3.75 1.65 0.1
+place 83 4.05 1.65 0.1
+place 84 0.15 1.95 0.1
+place 85 0.45 1.95 0.1
+place 86 0.75 1.95 0.1
+place 87 1.05 1.95 0.1
+place 88 1.35 1.95 0.1
+place 89 1.65 1.95 0.1
+place 90 1.95 1.95 0.1
+place 91 2.25 1.95 0.1
+place 92 2.55 1.95 0.1
+place 93 2.85 1.95 0.1
+place 94 3.15 1.95 0.1
+place 95 3.45 1.95 0.1
+place 96 3.75 1.95 0.1
+place 97 4.05 1.95 0.1
+place 98 0.15 2.25 0.1
+place 99 0.45 2.25 0.1
+place 100 0.75 2.25 0.1
+place 101 1.05 2.25 0.1
+place 102 1.35 2.25 0.1
+place 103 1.65 2.25 0.1
+place 104 1.95 2.25 0.1
+place 105 2.25 2.25 0.1
+place 106 2.55 2.25 0.1
+place 107 2.85 2.25 0.1
+place 108 3.15 2.25 0.1
+place 109 3.45 2.25 0.1
+place 110 3.75 2.25 0.1
+place 111 4.05 2.25 0.1
+place 112 0.15 2.55 0.1
+place 113 0.45 2.55 0.1
+place 114 0.75 2.55 0.1
+place 115 1.05 2.55 0.1
+place 116 1.35 2.55 0.1
+place 117 1.65 2.55 0.1
+place 118 1.95 2.55 0.1
+place 119 2.25 2.55 0.1
+place 120 2.55 2.55 0.1
+place 121 2.85 2.55 0.1
+place 122 3.15 2.55 0.1
+place 123 3.45 2.55 0.1
+place 124 3.75 2.55 0.1
+place 125 4.05 2.55 0.1
+edge 0 1
+edge 0 14
+edge 0 15
+edge 1 2
+edge 1 15
+edge 1 16
+edge 1 14
+edge 2 3
+edge 2 16
+edge 2 17
+edge 2 15
+edge 3 4
+edge 3 17
+edge 3 18
+edge 3 16
+edge 4 5
+edge 4 18
+edge 4 19
+edge 4 17
+edge 5 6
+edge 5 19
+edge 5 20
+edge 5 18
+edge 6 7
+edge 6 20
+edge 6 21
+edge 6 19
+edge 7 8
+edge 7 21
+edge 7 22
+edge 7 20
+edge 8 9
+edge 8 22
+edge 8 23
+edge 8 21
+edge 9 10
+edge 9 23
+edge 9 24
+edge 9 22
+edge 10 11
+edge 10 24
+edge 10 25
+edge 10 23
+edge 11 12
+edge 11 25
+edge 11 26
+edge 11 24
+edge 12 13
+edge 12 26
+edge 12 27
+edge 12 25
+edge 13 27
+edge 13 26
+edge 14 15
+edge 14 28
+edge 14 29
+edge 15 16
+edge 15 29
+edge 15 30
+edge 15 28
+edge 16 17
+edge 16 30
+edge 16 31
+edge 16 29
+edge 17 18
+edge 17 31
+edge 17 32
+edge 17 30
+edge 18 19
+edge 18 32
+edge 18 33
+edge 18 31
+edge 19 20
+edge 19 33
+edge 19 34
+edge 19 32
+edge 20 21
+edge 20 34
+edge 20 35
+edge 20 33
+edge 21 22
+edge 21 35
+edge 21 36
+edge 21 34
+edge 22 23
+edge 22 36
+edge 22 37
+edge 22 35
+edge 23 24
+edge 23 37
+edge 23 38
+edge 23 36
+edge 24 25
+edge 24 38
+edge 24 39
+edge 24 37
+edge 25 26
+edge 25 39
+edge 25 40
+edge 25 38
+edge 26 27
+edge 26 40
+edge 26 41
+edge 26 39
+edge 27 41
+edge 27 40
+edge 28 29
+edge 28 42
+edge 28 43
+edge 29 30
+edge 29 43
+edge 29 44
+edge 29 42
+edge 30 31
+edge 30 44
+edge 30 45
+edge 30 43
+edge 31 32
+edge 31 45
+edge 31 46
+edge 31 44
+edge 32 33
+edge 32 46
+edge 32 47
+edge 32 45
+edge 33 34
+edge 33 47
+edge 33 48
+edge 33 46
+edge 34 35
+edge 34 48
+edge 34 49
+edge 34 47
+edge 35 36
+edge 35 49
+edge 35 50
+edge 35 48
+edge 36 37
+edge 36 50
+edge 36 51
+edge 36 49
+edge 37 38
+edge 37 51
+edge 37 52
+edge 37 50
+edge 38 39
+edge 38 52
+edge 38 53
+edge 38 51
+edge 39 40
+edge 39 53
+edge 39 54
+edge 39 52
+edge 40 41
+edge 40 54
+edge 40 55
+edge 40 53
+edge 41 55
+edge 41 54
+edge 42 43
+edge 42 56
+edge 42 57
+edge 43 44
+edge 43 57
+edge 43 58
+edge 43 56
+edge 44 45
+edge 44 58
+edge 44 59
+edge 44 57
+edge 45 46
+edge 45 59
+edge 45 60
+edge 45 58
+edge 46 47
+edge 46 60
+edge 46 61
+edge 46 59
+edge 47 48
+edge 47 61
+edge 47 62
+edge 47 60
+edge 48 49
+edge 48 62
+edge 48 63
+edge 48 61
+edge 49 50
+edge 49 63
+edge 49 64
+edge 49 62
+edge 50 51
+edge 50 64
+edge 50 65
+edge 50 63
+edge 51 52
+edge 51 65
+edge 51 66
+edge 51 64
+edge 52 53
+edge 52 66
+edge 52 67
+edge 52 65
+edge 53 54
+edge 53 67
+edge 53 68
+edge 53 66
+edge 54 55
+edge 54 68
+edge 54 69
+edge 54 67
+edge 55 69
+edge 55 68
+edge 56 57
+edge 56 70
+edge 56 71
+edge 57 58
+edge 57 71
+edge 57 72
+edge 57 70
+edge 58 59
+edge 58 72
+edge 58 73
+edge 58 71
+edge 59 60
+edge 59 73
+edge 59 74
+edge 59 72
+edge 60 61
+edge 60 74
+edge 60 75
+edge 60 73
+edge 61 62
+edge 61 75
+edge 61 76
+edge 61 74
+edge 62 63
+edge 62 76
+edge 62 77
+edge 62 75
+edge 63 64
+edge 63 77
+edge 63 78
+edge 63 76
+edge 64 65
+edge 64 78
+edge 64 79
+edge 64 77
+edge 65 66
+edge 65 79
+edge 65 80
+edge 65 78
+edge 66 67
+edge 66 80
+edge 66 81
+edge 66 79
+edge 67 68
+edge 67 81
+edge 67 82
+edge 67 80
+edge 68 69
+edge 68 82
+edge 68 83
+edge 68 81
+edge 69 83
+edge 69 82
+edge 70 71
+edge 70 84
+edge 70 85
+edge 71 72
+edge 71 85
+edge 71 86
+edge 71 84
+edge 72 73
+edge 72 86
+edge 72 87
+edge 72 85
+edge 73 74
+edge 73 87
+edge 73 88
+edge 73 86
+edge 74 75
+edge 74 88
+edge 74 89
+edge 74 87
+edge 75 76
+edge 75 89
+edge 75 90
+edge 75 88
+edge 76 77
+edge 76 90
+edge 76 91
+edge 76 89
+edge 77 78
+edge 77 91
+edge 77 92
+edge 77 90
+edge 78 79
+edge 78 92
+edge 78 93
+edge 78 91
+edge 79 80
+edge 79 93
+edge 79 94
+edge 79 92
+edge 80 81
+edge 80 94
+edge 80 95
+edge 80 93
+edge 81 82
+edge 81 95
+edge 81 96
+edge 81 94
+edge 82 83
+edge 82 96
+edge 82 97
+edge 82 95
+edge 83 97
+edge 83 96
+edge 84 85
+edge 84 98
+edge 84 99
+edge 85 86
+edge 85 99
+edge 85 100
+edge 85 98
+edge 86 87
+edge 86 100
+edge 86 101
+edge 86 99
+edge 87 88
+edge 87 101
+edge 87 102
+edge 87 100
+edge 88 89
+edge 88 102
+edge 88 103
+edge 88 101
+edge 89 90
+edge 89 103
+edge 89 104
+edge 89 102
+edge 90 91
+edge 90 104
+edge 90 105
+edge 90 103
+edge 91 92
+edge 91 105
+edge 91 106
+edge 91 104
+edge 92 93
+edge 92 106
+edge 92 107
+edge 92 105
+edge 93 94
+edge 93 107
+edge 93 108
+edge 93 106
+edge 94 95
+edge 94 108
+edge 94 109
+edge 94 107
+edge 95 96
+edge 95 109
+edge 95 110
+edge 95 108
+edge 96 97
+edge 96 110
+edge 96 111
+edge 96 109
+edge 97 111
+edge 97 110
+edge 98 99
+edge 98 112
+edge 98 113
+edge 99 100
+edge 99 113
+edge 99 114
+edge 99 112
+edge 100 101
+edge 100 114
+edge 100 115
+edge 100 113
+edge 101 102
+edge 101 115
+edge 101 116
+edge 101 114
+edge 102 103
+edge 102 116
+edge 102 117
+edge 102 115
+edge 103 104
+edge 103 117
+edge 103 118
+edge 103 116
+edge 104 105
+edge 104 118
+edge 104 119
+edge 104 117
+edge 105 106
+edge 105 119
+edge 105 120
+edge 105 118
+edge 106 107
+edge 106 120
+edge 106 121
+edge 106 119
+edge 107 108
+edge 107 121
+edge 107 122
+edge 107 120
+edge 108 109
+edge 108 122
+edge 108 123
+edge 108 121
+edge 109 110
+edge 109 123
+edge 109 124
+edge 109 122
+edge 110 111
+edge 110 124
+edge 110 125
+edge 110 123
+edge 111 125
+edge 111 124
+edge 112 113
+edge 113 114
+edge 114 115
+edge 115 116
+edge 116 117
+edge 117 118
+edge 118 119
+edge 119 120
+edge 120 121
+edge 121 122
+edge 122 123
+edge 123 124
+edge 124 125

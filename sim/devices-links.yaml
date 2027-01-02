@@ -1,0 +1,19 @@
+# As devices.yaml, with the links the boards use: along each wall and straight across. No device has more than three neighbours.
+# One entry per pair, since dyne takes devices of one network to be linked with each other. The boards share one radio channel all the same, so the
+# bandwidths here are not to be added up.
+version: 1
+networks:
+  - {id: link01, kind: wireless, latency_s: 0.005, devices: [room0, room1]}
+  - {id: link12, kind: wireless, latency_s: 0.005, devices: [room1, room2]}
+  - {id: link34, kind: wireless, latency_s: 0.005, devices: [room3, room4]}
+  - {id: link45, kind: wireless, latency_s: 0.005, devices: [room4, room5]}
+  - {id: link03, kind: wireless, latency_s: 0.005, devices: [room0, room3]}
+  - {id: link14, kind: wireless, latency_s: 0.005, devices: [room1, room4]}
+  - {id: link25, kind: wireless, latency_s: 0.005, devices: [room2, room5]}
+devices:
+  - {id: room0, class: mcu, location: site, pos: [0.672, 0.35, 0.1], sensors: [distance]}
+  - {id: room1, class: mcu, location: site, pos: [2.017, 0.35, 0.1], sensors: [distance]}
+  - {id: room2, class: mcu, location: site, pos: [3.1, 0.35, 0.1], sensors: [distance]}
+  - {id: room3, class: mcu, location: site, pos: [0.672, 2.284, 0.1], sensors: [distance]}
+  - {id: room4, class: mcu, location: site, pos: [2.017, 2.284, 0.1], sensors: [distance]}
+  - {id: room5, class: mcu, location: site, pos: [3.361, 2.284, 0.1], sensors: [distance]}

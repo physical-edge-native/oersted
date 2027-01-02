@@ -71,4 +71,8 @@ What this cannot show: anything about hardware, about erg's legs, or about a com
   trained on last values in place of predictions. With the chain's observation model it would read inputs of a kind it
   was not trained on, which would favour the chain.
 - The scene and the controller were tried on 100 episodes with seed 900 before the first counted run (collisions: none 84 %,
-  true-last 49 %, true 21 %, twin-last-plain 63 %) and were not changed afterwards.
+  true-last 49 %, true 21 %, ~~twin-last-plain 63 %~~) and were not changed afterwards.
+- 2027-01-01: **all runs with the simulated sensors are withdrawn** (every condition whose name starts with `twin`): erg's own edge, seen by a near sensor, stayed in the twin as
+  an occupied cell beside it (`2027-01-01-experiment-3-timing.md`). `none`, `true` and `true-last` use no sensors and stand. The models are trained again and the withdrawn
+  conditions counted again. The lighter pair of models (one step of reach), which did better in the withdrawn runs, becomes the chain; the other pair is reported beside it. This choice was
+  made after seeing the withdrawn runs.
