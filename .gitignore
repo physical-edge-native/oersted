@@ -3,5 +3,6 @@ __pycache__/
 .venv/
 target/
 state/
+recordings/
 sim/convert/target/
 sim/boards/target/
