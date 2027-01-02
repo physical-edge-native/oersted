@@ -4,5 +4,6 @@ __pycache__/
 target/
 state/
 recordings/
+room_day/
 sim/convert/target/
 sim/boards/target/
