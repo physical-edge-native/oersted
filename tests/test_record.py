@@ -75,6 +75,23 @@ class Recorder(unittest.TestCase):
         self.assertAlmostEqual(o, -15 / 1.02)
         self.assertLess(left, 1e-9)
 
+    def test_leg_says_from_where_it_is_seen(self):
+        r = run(self.out, "leg", "--seconds", "2", "--ports", "X", "--yes")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        last = r.stdout.splitlines()[-1]
+        self.assertIn("0.5 m 100%(2 区画)、1 m 100%(2 区画)、1.5 m 5", last)
+        self.assertEqual(len(list(self.out.glob("leg-*.csv"))), 4)
+
+    def test_a_leg_is_not_what_stood_there_before_nor_what_is_elsewhere(self):
+        row = lambda d, st=5: [0, 0, 0, 2, 0, d, 2500, st, 5]                     # two zones
+        empty = [row(2500)] * 10
+        self.assertEqual(record.sees([row(1000)] * 10, empty, 1000), (1.0, 1))
+        self.assertEqual(record.sees([row(1000)] * 10, [row(1050)] * 10, 1000), (0.0, 0))     # was there without the leg
+        self.assertEqual(record.sees([row(1300)] * 10, empty, 1000), (0.0, 0))                # not at the leg's distance
+        self.assertEqual(record.sees([row(1000, 255)] * 10, empty, 1000), (0.0, 0))           # not valid
+        self.assertEqual(record.sees([row(1000)] * 10, [row(0, 255)] * 10, 1000), (1.0, 1))   # nothing came back before
+        self.assertEqual(record.sees([row(1000)] * 3 + [row(2500)] * 7, empty, 1000), (0.3, 0))
+
     def test_marks(self):
         r = run(self.out, "marks", "--marks", "2", "--seconds", "2", "--ports", "X", "Y", "--yes")
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)

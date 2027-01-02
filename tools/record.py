@@ -8,6 +8,7 @@
     python tools/record.py distance --ports COM5 COM6 COM7       明るい面と暗い面を、決まった距離で測る(6 か所、1 か所 5 秒)
     python tools/record.py trial --ports COM5 COM6 COM7          動作の記録。途中で止めても、同じコマンドで続きから
     python tools/record.py marks --ports COM5 COM6               床の印に置いた箱の位置の記録(1 か所 5 秒)
+    python tools/record.py leg   --ports COM5                    erg の脚 1 本が見えるか(4 回、1 回 5 秒)
     python tools/record.py check                                 記録の確認
     (どれにも --fake を付けると、マイコンなしで練習できる)
 
@@ -66,6 +67,7 @@ def line(points):
 class Fake:
     """Answers as the boards' program does: a wall 2 m away, a box that leaves halfway."""
     target = None
+    leg = None                      # mm: a thin leg stands there, in two zones; from 1.5 m it is seen in every second frame
 
     def __init__(self, name, speed):
         self.r, self.speed, self.left, self.k, self.lines = random.Random(name), speed, 0, 0, []
@@ -96,6 +98,10 @@ class Fake:
         back = 5
         if self.target:                                     # 3 % and 10 mm off; dark cloth comes back up to 2 m
             d, back = [int(self.r.gauss(self.target[1] * 1.03 + 10, 5)) for _ in d], 255 if self.target[0] == "dark" and self.target[1] > 2000 else 5
+        if self.leg is not None:
+            d = [int(self.r.gauss(2600, 8)) for _ in range(64)]
+            for z in (27, 35) if self.leg and (self.leg < 1500 or self.k % 2) else ():
+                d[z] = int(self.r.gauss(self.leg, 8))
         v = d + [back] * 64 + [6] * 64 + [900] * 64 + [1] * 64 + [2] * 64
         if not self.left:
             self.lines.append(f"#DONE frames={self.k}")
@@ -284,6 +290,69 @@ def distance(a):
         print(f"センサー {n}: {text}。暗い布が9割以上見えた距離: " + (f"{max(dark)} mm まで" if dark else "なし"))
 
 
+LEG = (500, 1000, 1500)             # mm
+NEARER = 150                        # mm: a zone sees the leg if it reads at the leg's distance and that much nearer than without the leg
+
+
+def zones(rows):
+    """Per zone: the share of frames with a valid reading, and the median of those (None if there are none)."""
+    nz, out = rows[0][3], []
+    for z in range(nz):
+        d = sorted(r[5 + z] for r in rows if r[5 + nz + z] in (5, 9))
+        out.append((len(d) / len(rows), d[len(d) // 2] if d else None))
+    return out
+
+
+def sees(rows, empty, mm):
+    """(share of the frames in which at least one zone sees the leg, zones that see it in at least half of the frames)"""
+    nz, before = rows[0][3], zones(empty)
+
+    def on(r, z):
+        share, was = before[z]
+        d = r[5 + z]
+        return r[5 + nz + z] in (5, 9) and abs(d - mm) <= 0.12 * mm + 30 and (share < 0.5 or d < was - NEARER)
+
+    each = [[on(r, z) for z in range(nz)] for r in rows]
+    return sum(any(x) for x in each) / len(each), sum(sum(x[z] for x in each) >= len(each) / 2 for z in range(nz))
+
+
+def leg(a):
+    """One printed leg of erg on the floor: from which distance does the sensor see it?"""
+    links, out, got, empty = connect(a), Path(a.out), {}, {}
+    out.mkdir(parents=True, exist_ok=True)
+    seconds = a.seconds or 5
+    for k, mm in enumerate((0, *LEG)):
+        what = ("脚を置かず、センサーの前を空ける。うしろの壁や物は、2 m 以上離す" if mm == 0
+                else f"脚を床から立てて、センサーの正面 {mm / 1000:g} m に置く(手でさわらず、テープや粘土で立てる)")
+        while True:
+            if ask(f"\n[{k + 1}/{1 + len(LEG)}] {what}。人は横へ離れて、Enter(やめるときは q): ", a) == "q":
+                [x.close() for x in links.values()]
+                return
+            for x in links.values() if a.fake else ():
+                x.leg = mm
+            rows, errors = record(links, seconds)
+            why = {n: errors.get(n) or ("" if len(r) >= 0.8 * 15 * seconds else f"フレームが少ない({len(r)})") for n, r in rows.items()}
+            why = {n: w for n, w in why.items() if w}
+            if not why:
+                break
+            print("  記録に失敗しました: " + "、".join(f"{n}: {w}" for n, w in why.items()) + "。もう一度。")
+            if a.fake and a.yes:
+                sys.exit(1)
+        for n, r in rows.items():
+            save(out / f"leg-{mm}-{n}.csv", r)
+            if mm == 0:
+                empty[n] = r
+                print(f"  センサー {n}: よい")
+            else:
+                share, many = sees(r, empty[n], mm)
+                got.setdefault(n, []).append(f"{mm / 1000:g} m {share:.0%}({many} 区画)")
+                print(f"  センサー {n}: 脚が見えた割合 {share:.0%}、いつも見えた区画 {many}")
+    [x.close() for x in links.values()]
+    print("\nまとめ(統括のセッションに、この表ごと渡してください)")
+    for n, x in got.items():
+        print(f"センサー {n}: 脚が見えた割合  " + "、".join(x))
+
+
 def trial(a):
     plan, out = order(a.trials, a.seed), Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -385,7 +454,7 @@ def main():
     for s in (sys.stdout, sys.stderr):
         s.reconfigure(encoding="utf-8", errors="replace")
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("what", choices=["ports", "wall", "distance", "trial", "marks", "check"])
+    p.add_argument("what", choices=["ports", "wall", "distance", "leg", "trial", "marks", "check"])
     p.add_argument("--ports", nargs="+")
     p.add_argument("--out", default="recordings/day1")
     p.add_argument("--trials", type=int, default=40, help="回数(60 まで)")
@@ -398,11 +467,11 @@ def main():
     a = p.parse_args()
     if a.fake and a.out == "recordings/day1":
         a.out = "recordings/practice"                       # 練習を本物に混ぜない
-    if a.what in ("wall", "distance", "trial", "marks") and not a.fake and not a.ports:
+    if a.what in ("wall", "distance", "leg", "trial", "marks") and not a.fake and not a.ports:
         sys.exit("--ports が要ります。例: --ports COM5 COM6 COM7(番号は python tools/record.py ports で分かります)")
     if a.ports and len(a.ports) > 3:
         sys.exit("センサーは 3 台までです。")
-    {"ports": ports, "wall": wall, "distance": distance, "trial": trial, "marks": marks, "check": check}[a.what](a)
+    {"ports": ports, "wall": wall, "distance": distance, "leg": leg, "trial": trial, "marks": marks, "check": check}[a.what](a)
 
 
 if __name__ == "__main__":
