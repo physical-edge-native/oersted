@@ -21,7 +21,9 @@ DRIFT = math.radians(0.1)           # rad/s, assumed error of the gyroscope's he
 class Bodies:
     """One body per episode. They start at `start` (n, 2), heading along -x in the room."""
 
-    def __init__(self, start, seed):
+    def __init__(self, start, seed, standing=False):
+        """standing: at a zero command the legs finish their step and hold (erg#254); needs an erg that has it."""
+        self.standing = standing
         self.start, self.n = start.numpy().astype(float), len(start)
         self.env, self.obs, self.legs, self.time = [], [], [], 0.0
         rng = np.random.default_rng(seed)
@@ -47,6 +49,11 @@ class Bodies:
         ahead, left = c * d[:, 0] + s * d[:, 1], -s * d[:, 0] + c * d[:, 1]
         return torch.tensor(self.start - np.stack([ahead, left], -1), dtype=torch.float32)
 
+    def at_raw(self, i):
+        d = self.env[i].data.qpos[:2] - self.zero[i]
+        c, s = math.cos(self.zero_yaw[i]), math.sin(self.zero_yaw[i])
+        return self.start[i] - np.array([c * d[0] + s * d[1], -s * d[0] + c * d[1]])
+
     def step(self, forward, believed, line, dt):
         """forward: m/s, as decided by the devices; believed: (n, 2), where they think erg is; line: y of the way it is to keep."""
         self.time += dt
@@ -56,13 +63,17 @@ class Bodies:
         side = np.clip(0.5 * off, -SIDE, SIDE)
         turn = np.clip(-1.0 * yaw, -TURN, TURN)
         commands = np.stack([v, side, turn], -1) * (v > 0.02)[:, None]
+        self.side = torch.tensor(commands[:, 1], dtype=torch.float32)
         todo = int(round(self.time / B.DT)) - self.steps
         self.steps += todo
         for i, e in enumerate(self.env):
             e.command_target = commands[i]
             for _ in range(todo):
-                o = [c.step(B.leg_input(self.obs[i][k], leg), None) for k, (c, leg) in enumerate(zip(self.legs[i], B.LEGS))]
-                self.obs[i] = e.step(np.array([list(x.targets) + list(x.message) for x in o]), freq=[x.freq for x in o])
+                ins = [B.leg_input(self.obs[i][k], leg) for k, leg in enumerate(B.LEGS)]
+                hold = [dict(stand=B.stand_requested(x.command)) if self.standing else {} for x in ins]
+                o = [c.step(x, None, **h) for c, x, h in zip(self.legs[i], ins, hold)]
+                more = dict(hold=[x.hold for x in o]) if self.standing else {}
+                self.obs[i] = e.step(np.array([list(x.targets) + list(x.message) for x in o]), freq=[x.freq for x in o], **more)
             self.fell[i] |= e.data.qpos[2] < B.FALL_HEIGHT
         return self.at()
 

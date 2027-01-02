@@ -75,8 +75,12 @@ def data(a):
 
 def run(a):
     how = {"no prediction": {}, "constant velocity": dict(predict="constant velocity", threshold=0.3)}
+    make = {"old shifts": Old}
     for name in a.also:
-        how[name] = dict(predict=name, threshold=0.3)
+        if name.startswith("on the boards"):                  # "on the boards, 700 rows"
+            import boards
+            make[name] = lambda rows=int(name.split()[3]), whole=name.endswith("one board"): boards.OnBoards(rows, whole)
+        how[name] = dict(predict=None if name in make else name, threshold=0.3)
     for t in a.thresholds:
         how[f"corrected at {t:g}"] = dict(predict=Corrected(a.model), threshold=t)
         if a.alone:
@@ -86,8 +90,12 @@ def run(a):
     out = {}
     for policy in ["the same at 0.10 m/s"] + ["rule, at 0.10 m/s"] * a.rule:
         for name, kw in how.items():
+            if name in make:
+                kw["predict"] = make[name]()                  # every run begins without a past
             r, wd = walk.run(policy, a.n, a.seed, a.film or a.furniture, furniture=a.furniture, **kw)
             out.update({f"{policy} / {name}:{k}": v.numpy() for k, v in r.items()})
+            if hasattr(kw.get("predict"), "counted"):
+                print("   board steps, with patches left over, with shifts too old, such patches:", kw["predict"].counted())
             into = wd.moves & (wd.along == 0)
             print(f"{policy} / {name}: contact {100 * r['hit'][into].float().mean():.1f} % of {int(into.sum())}, stood {r['stood'][~into].mean():.2f} s, way {r['walked'][~into].mean():.2f} m", flush=True)
     out.update(moves=wd.moves.numpy(), along=wd.along.numpy(), passes=wd.passes.numpy(), push=wd.push.numpy())
@@ -106,6 +114,21 @@ def shares(frame, p, erg_r=w.ERG_R, gate=0.10):
     return (d / far[..., None] * (off * use)[..., None]).sum(2), use.sum(2)
 
 
+class Old:
+    """Constant velocity, at most 1.2 m, as a board can manage it (dyne#656): occupancy in one byte, and shifts that are from `late` to
+    `late + every - 1` frames old, because a step's time does not suffice for all patches and a neighbour's shift arrives one step later."""
+
+    def __init__(self, late=2, every=4):
+        self.late, self.every, self.k, self.found = late, every, 0, None
+
+    def maps(self, pictures, dwell):
+        byte = [(p * 255).round() / 255 for p in (pictures[-1], pictures[-1 - self.late], pictures[-1 - self.late - W.BACK[0]])]
+        if self.found is None or self.k % self.every == 0:
+            self.found = W.shifts(byte[1], byte[2])
+        self.k += 1
+        return W.moved(byte[0], *self.found, 12)
+
+
 class Finder:
     """The global model that finds erg, as device/find_erg.c: one place for all boards."""
 
@@ -113,15 +136,61 @@ class Finder:
         self.at = start + 0.02 * torch.randn(start.shape, generator=torch.Generator().manual_seed(seed))
         self.v = torch.zeros_like(self.at)
 
-    def update(self, frame):
-        s, c = shares(frame, self.at[:, None].expand(-1, frame[2].shape[1], -1))
+    def update(self, frame, at=None, heard=None):
+        """at: (n, boards, 2), the place every board measured from, if not the one known here. heard: (n, boards), whose share arrived."""
+        b = self.at[:, None].expand(-1, frame[2].shape[1], -1) if at is None else at
+        s, c = shares(frame, b)
+        if at is not None:                                 # a board that measured from an old place: its share is turned into one from here
+            s = s + (at - self.at[:, None]) / 1.5 * c[..., None]
+        if heard is not None:
+            s, c = s * heard[..., None], c * heard
         total = c.sum(1)
         fix = (1.5 * s.sum(1) / total.clamp(min=1)[:, None]) * (total >= 2)[:, None]
         self.at = self.at + 0.4 * fix
         self.v = (self.v + 0.3 * fix).clamp(-0.16, 0.16) * 0.98
 
-    def walk_on(self):
+    def walk_on(self, told=None, side=None):
         self.at = self.at + self.v * P.DT
+
+
+def statements(frame, at, behind=0.075, band=0.20):
+    """What every board says about erg's place from its own readings, measured from `at` (n, boards, 2): each reading says that erg's middle is
+    `behind` m behind the point measured; surely along the ray, less surely across it, as a zone is wide. -> weights (n, boards, 2, 2), of which
+    three numbers differ, and weighted corrections (n, boards, 2): five numbers a board sends."""
+    pos, th, r, nothing = frame
+    u = torch.stack([th.cos(), th.sin()], -1)                                  # (boards, zones, 2)
+    across = torch.stack([-u[..., 1], u[..., 0]], -1)
+    off = pos[:, None] + (r[..., None] + behind) * u - at[:, :, None]
+    use = ((off.norm(dim=-1) < band) & ~nothing).float()
+    along, side = use / 0.05 ** 2, use / (0.05 ** 2 + (0.05 * r) ** 2)
+    W = torch.einsum("nbz,bzi,bzj->nbij", along, u, u) + torch.einsum("nbz,bzi,bzj->nbij", side, across, across)
+    y = torch.einsum("nbz,bzi->nbi", along * (off * u).sum(-1), u) + torch.einsum("nbz,bzi->nbi", side * (off * across).sum(-1), across)
+    return W, y
+
+
+class Told:
+    """The global model for erg's real shape (experiment 9): adds up the boards' statements and moves erg's place on with the speed it was told to
+    walk. share: how much of that speed erg really walks; an assumption."""
+
+    def __init__(self, start, seed, share=1.0):
+        self.at = start + 0.02 * torch.randn(start.shape, generator=torch.Generator().manual_seed(seed))
+        self.v, self.share = torch.zeros_like(self.at), share
+
+    def update(self, frame, at=None, heard=None):
+        b = self.at[:, None].expand(-1, frame[2].shape[1], -1) if at is None else at
+        W, y = statements(frame, b)
+        y = y + torch.einsum("nbij,nbj->nbi", W, b - self.at[:, None])         # measured from an old place: turned into one from here
+        if heard is not None:
+            W, y = W * heard[..., None, None], y * heard[..., None]
+        fix = torch.linalg.solve(W.sum(1) + 300.0 * torch.eye(2), y.sum(1))
+        self.at = self.at + 0.03 * fix
+        self.v = (self.v + 0.0005 / 0.065 * fix).clamp(-0.16, 0.16) * 0.98
+
+    def walk_on(self, told=None, side=None):
+        """told: m/s forward, along -x; side: m/s to erg's left, along -y."""
+        none = torch.zeros(len(self.at))
+        ahead = -torch.stack([none if told is None else told, none if side is None else side], -1)
+        self.at = self.at + (self.v + self.share * ahead) * P.DT
 
 
 def erg(a):

@@ -62,38 +62,54 @@ SEVENTH = (0.35, 1.35, 0)
 
 
 def run(name, n, seed, film, layout="level", predict=None, threshold=0.5, empty=False, perfect=False, off=0.0, wider=0.0, idle=0.0, furniture=False, finder=None, body=None,
-        seventh_at=None, watch=None):
+        seventh_at=None, watch=None, radio=None, eyes=None, looks=None):
     """predict: None, "constant velocity", or a model (chain.SnModel). erg then also stops when something is predicted, above the threshold, to
     be within 10 cm of it at the time it would be there. empty: nothing in the room. perfect: the true state in place of the sensors.
     wider: m, added to the 10 cm beside erg and to the view ahead. idle: waits of 1 s at random, this many per second of walking. Both are controls
     that stand without predicting. off: m, how far erg is from where the devices think it is, in a random direction, the same all the time.
     finder(start, seed): what the devices find out about erg's place (correct.Finder); without it they know it. body(start, seed): erg's walking body
     (body.Bodies); without it erg is a point that follows its command exactly. seventh_at: another place for the seventh sensor.
-    watch: called after every step with what there is to see (film.py)."""
+    watch: called after every step with what there is to see (film.py).
+    radio(n, place, seed): radio.Radio with the share of lost messages; needs a finder and the prediction "at most 1.2 m".
+    eyes: world.Eyes: what does not come back to the sensors, and their errors.
+    looks(bodies): looks.Looks: erg's shape as the sensors see it, in place of a disc; needs a body."""
     speed, stops, rule, keep = {**POLICIES, **LATER}[name]
     raised, seventh = LAYOUTS[layout]
     w.SENSORS = SIX + [seventh_at or SEVENTH] * (seventh or seventh_at is not None)
     wd, seen, views = P.Person(n, seed, around=True, film=film, empty=empty, furniture=furniture), W.Seen(n), []
     angle = 2 * np.pi * torch.rand(n, generator=torch.Generator().manual_seed(seed))
     error = off * torch.stack([angle.cos(), angle.sin()], -1)
-    wd.raised = raised
+    wd.raised, wd.eyes = raised, eyes
     x, v = torch.full((n,), 3.6), torch.zeros(n)
     hit, stood, slow = torch.zeros(n, dtype=torch.bool), torch.zeros(n), torch.zeros(n)
     hit_speed = torch.zeros(n)
     frames = int(P.LENGTH / P.DT)
     pictures, pause, dice = [], torch.zeros(n), torch.Generator().manual_seed(seed + 300)
     place = torch.stack([x, wd.y], -1)
+    radio = radio and radio(n, place, seed)
+    unknown, sent = None, torch.zeros(n)
     finder, body, known, off_line = finder and finder(place, seed), body and body(place, seed), [], torch.zeros(n)
+    wd.looks, within8 = looks and looks(body), []
     for _ in range(frames):
         wd.erg = place
-        frame, now, dwell = W.frames_of(wd, seen, finder.at if finder else wd.erg + error, perfect)
+        if radio:
+            radio.begin(wd)
+            frame = wd.sense(radio.at, radio.evidence_heard(), radio.area)
+            finder.update(frame, radio.at, radio.shares_heard())
+            now, later, unknown = radio.predict(wd.twin()[0], 12)
+            dwell = seen.update(now, wd.t)
+        else:
+            frame, now, dwell = W.frames_of(wd, seen, finder.at if finder else wd.erg + error, perfect)
         if finder:
-            finder.update(frame)
+            if not radio:
+                finder.update(frame)
             known.append((finder.at - wd.erg).norm(dim=-1) < 0.05)
+            within8.append((finder.at - wd.erg).norm(dim=-1) < 0.08)
             x = finder.at[:, 0]                           # all that is decided below is decided from there
         pictures = (pictures + [now])[-16:]
-        later = []
-        if predict is not None and len(pictures) == 16:
+        if not radio:
+            later = []
+        if predict is not None and not radio and len(pictures) == 16:
             if hasattr(predict, "maps"):
                 later = predict.maps(pictures, dwell)
             elif isinstance(predict, str):
@@ -123,6 +139,11 @@ def run(name, n, seed, film, layout="level", predict=None, threshold=0.5, empty=
             begins = (pause <= 0) & (torch.rand(n, generator=dice) < idle * P.DT)
             pause = torch.where(begins, torch.tensor(1.0), pause - P.DT)
             want = torch.where(pause > 0, torch.tensor(0.0), want)
+        if radio:                                         # nothing is known there: not entered
+            lane = (x[:, None] - w.CELLS[:, 0] > 0) & (x[:, None] - w.CELLS[:, 0] < 0.25 + W.NEAR) & ((w.CELLS[:, 1] - wd.y[:, None]).abs() < W.NEAR)
+            want = torch.where((unknown & lane).any(1), torch.tensor(0.0), want)
+            sent = torch.maximum(torch.minimum(want, sent + 0.2 * P.DT), sent - 0.2 * P.DT)   # what the PC takes erg to do
+            want = radio.command(want)
         v = torch.maximum(torch.minimum(want, v + 0.2 * P.DT), v - 0.2 * P.DT)
         if body:
             place = body.step(v, finder.at if finder else place, wd.y, P.DT)
@@ -131,7 +152,9 @@ def run(name, n, seed, film, layout="level", predict=None, threshold=0.5, empty=
             place = torch.stack([place[:, 0] - v * P.DT, wd.y], -1)
         x = place[:, 0]
         if finder:
-            finder.walk_on()
+            finder.walk_on(sent if radio else v, body and body.side)                            # the PC gives the speed, so it knows it
+        if radio:
+            radio.places(finder.at)
         wd.erg = place
         if watch:
             watch(dict(t=wd.t, wd=wd, now=now, later=later, found=finder.at if finder else place, v=v, body=body))
@@ -144,6 +167,7 @@ def run(name, n, seed, film, layout="level", predict=None, threshold=0.5, empty=
     out = {"hit": hit, "speed": hit_speed, "stood": stood, "walked": 3.6 - x}
     if finder:
         out["known"] = torch.stack(known[int(P.WARM / P.DT):]).float().mean(0)
+        out["near"] = torch.stack(within8[int(P.WARM / P.DT):]).float().mean(0)
     if body:
         out.update(fell=torch.tensor(body.fell), off_line=off_line)
     return out, wd
