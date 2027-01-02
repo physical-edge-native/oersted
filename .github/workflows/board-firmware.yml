@@ -1,0 +1,36 @@
+# Builds the boards' firmware with the demo's task in it: dyne's node-esp32 at a fixed commit, device/ and device/firmware/ of this repository.
+# A Linux runner only; nothing runs on a board here.
+name: Board firmware
+
+on:
+  pull_request:
+    paths: ["device/**", ".github/workflows/board-firmware.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: board-firmware-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+env:
+  DYNE: ff77deeef012efe21e4a31f30567a9c3e3177f83  # the commit of dyne with #697; after its merge one of main
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container: espressif/idf:v5.5.5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        shell: bash
+        run: |
+          . "$IDF_PATH/export.sh" > /dev/null
+          git init -q /tmp/dyne && cd /tmp/dyne
+          git fetch -q --depth 1 https://github.com/physical-edge-native/dyne "$DYNE" && git checkout -q FETCH_HEAD
+          cd node-esp32
+          options=(-B build -D SDKCONFIG=build/sdkconfig -D "SDKCONFIG_DEFAULTS=sdkconfig.defaults;sdkconfig.board.devkitc-ve"
+                   -D "DYNE_APP_DIR=$GITHUB_WORKSPACE/device;$GITHUB_WORKSPACE/device/firmware")
+          idf.py "${options[@]}" set-target esp32
+          idf.py "${options[@]}" build
