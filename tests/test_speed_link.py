@@ -25,7 +25,7 @@ class Link(unittest.TestCase):
         return json.loads(data)
 
     def answer(self, **kw):
-        self.client.sendto(json.dumps({"armed": True, "legs": None, "sent": [0.1, 0, 0], "last_stop": "", **kw}).encode(), self.sender)
+        self.client.sendto(json.dumps({"armed": True, "legs": ["walking"] * 4, "sent": [0.1, 0, 0], "last_stop": "", **kw}).encode(), self.sender)
         time.sleep(0.05)
 
     def test_numbers_rise_also_after_a_new_start(self):
@@ -59,6 +59,13 @@ class Link(unittest.TestCase):
         self.answer(armed=False, sent=[0.07, 0, 0], last_stop="key")
         self.assertEqual(self.link.told(), (0.0, 0.0, 0.0))
         self.assertEqual(self.link.state()["last_stop"], "key")
+
+    def test_told_is_nothing_while_erg_does_not_walk(self):
+        self.link.send(0.1)
+        self.heard()
+        for legs in (None, ["lying"] * 4, ["walking"] * 3 + ["standing"], ["walking"] * 3 + [None], ["walking"]):
+            self.answer(legs=legs)
+            self.assertEqual(self.link.told(), (0.0, 0.0, 0.0), legs)
 
     def test_damaged_answers_and_strangers_are_left_out(self):
         self.link.send(0.1)

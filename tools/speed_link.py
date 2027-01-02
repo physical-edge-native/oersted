@@ -62,9 +62,12 @@ class SpeedLink:
         return self.answer if self.clock() - self.at <= FRESH else None
 
     def told(self):
-        """What erg was told: only what the client says it sent, never what was asked of it."""
+        """What erg is walking by: only what the client says it sent, never what was asked of it, and nothing unless all four legs say that they
+        walk. The client sends a speed also while erg lies or stands up."""
         a = self.state()
-        return tuple(float(v) for v in a["sent"]) if a and a["armed"] else (0.0, 0.0, 0.0)
+        legs = a.get("legs") if a else None
+        walks = isinstance(legs, list) and len(legs) == 4 and all(x == "walking" for x in legs)
+        return tuple(float(v) for v in a["sent"]) if walks and a["armed"] else (0.0, 0.0, 0.0)
 
     def close(self):
         self.socket.close()
