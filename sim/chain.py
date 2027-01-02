@@ -47,7 +47,8 @@ class SnModel:
         self.plan = json.loads((out / "plan.json").read_text())
         part = lambda k: json.loads((out / "parts" / f"part-{k:04d}.weights.json").read_text())
         layout = json.loads((out / "layout.json").read_text())
-        glob = json.loads((out / "global.json").read_text())
+        file = out / "global.json"                                  # missing for a model trained without one: then its correction is zero
+        glob = json.loads(file.read_text()) if file.exists() else dict(summary_dimension=1, hidden=1, own=[0], mean=[0], bias=[0], out=[0])
         assert layout["rounds"] == 1 and layout["inputs_without_place"] == 0 and layout["weights_shared_because"] == "trained"
         num = lambda v, *shape: torch.tensor([float(a) for a in v], dtype=torch.float32).reshape(*shape)
         weights = part(0)
@@ -57,7 +58,7 @@ class SnModel:
         (self.w2, self.b2), (self.w3, self.b3) = [dense(l) for l in net["psi"]]
         self.rel_scale = float(net["rel_scale"])
         k, h = glob["summary_dimension"], glob["hidden"]
-        self.proj = num(weights["summary"], k, -1).T                      # (values_in, k)
+        self.proj = num(weights["summary"] or [0] * weights["values_in"], k, -1).T                      # (values_in, k)
         self.g_own, self.g_mean = num(glob["own"], h, k), num(glob["mean"], h, k)
         self.g_bias, self.g_out = num(glob["bias"], -1), num(glob["out"], -1)
         self.pos = torch.tensor([[float(c) for c in p] for p in layout["positions"]])
