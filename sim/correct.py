@@ -106,6 +106,24 @@ def shares(frame, p, erg_r=w.ERG_R, gate=0.10):
     return (d / far[..., None] * (off * use)[..., None]).sum(2), use.sum(2)
 
 
+class Finder:
+    """The global model that finds erg, as device/find_erg.c: one place for all boards."""
+
+    def __init__(self, start, seed):
+        self.at = start + 0.02 * torch.randn(start.shape, generator=torch.Generator().manual_seed(seed))
+        self.v = torch.zeros_like(self.at)
+
+    def update(self, frame):
+        s, c = shares(frame, self.at[:, None].expand(-1, frame[2].shape[1], -1))
+        total = c.sum(1)
+        fix = (1.5 * s.sum(1) / total.clamp(min=1)[:, None]) * (total >= 2)[:, None]
+        self.at = self.at + 0.4 * fix
+        self.v = (self.v + 0.3 * fix).clamp(-0.16, 0.16) * 0.98
+
+    def walk_on(self):
+        self.at = self.at + self.v * P.DT
+
+
 def erg(a):
     """Every board keeps its own belief. With the global model all get the same correction from the sums of all; without, each from its own readings,
     or from its own and its neighbours' (along each wall and straight across; the seventh with the two at its end)."""

@@ -61,14 +61,18 @@ LAYOUTS = {                 # only sensors at hand: seven
 SEVENTH = (0.35, 1.35, 0)
 
 
-def run(name, n, seed, film, layout="level", predict=None, threshold=0.5, empty=False, perfect=False, off=0.0, wider=0.0, idle=0.0, furniture=False):
+def run(name, n, seed, film, layout="level", predict=None, threshold=0.5, empty=False, perfect=False, off=0.0, wider=0.0, idle=0.0, furniture=False, finder=None, body=None,
+        seventh_at=None, watch=None):
     """predict: None, "constant velocity", or a model (chain.SnModel). erg then also stops when something is predicted, above the threshold, to
     be within 10 cm of it at the time it would be there. empty: nothing in the room. perfect: the true state in place of the sensors.
     wider: m, added to the 10 cm beside erg and to the view ahead. idle: waits of 1 s at random, this many per second of walking. Both are controls
-    that stand without predicting. off: m, how far erg is from where the devices think it is, in a random direction, the same all the time."""
+    that stand without predicting. off: m, how far erg is from where the devices think it is, in a random direction, the same all the time.
+    finder(start, seed): what the devices find out about erg's place (correct.Finder); without it they know it. body(start, seed): erg's walking body
+    (body.Bodies); without it erg is a point that follows its command exactly. seventh_at: another place for the seventh sensor.
+    watch: called after every step with what there is to see (film.py)."""
     speed, stops, rule, keep = {**POLICIES, **LATER}[name]
     raised, seventh = LAYOUTS[layout]
-    w.SENSORS = SIX + [SEVENTH] * seventh
+    w.SENSORS = SIX + [seventh_at or SEVENTH] * (seventh or seventh_at is not None)
     wd, seen, views = P.Person(n, seed, around=True, film=film, empty=empty, furniture=furniture), W.Seen(n), []
     angle = 2 * np.pi * torch.rand(n, generator=torch.Generator().manual_seed(seed))
     error = off * torch.stack([angle.cos(), angle.sin()], -1)
@@ -78,9 +82,15 @@ def run(name, n, seed, film, layout="level", predict=None, threshold=0.5, empty=
     hit_speed = torch.zeros(n)
     frames = int(P.LENGTH / P.DT)
     pictures, pause, dice = [], torch.zeros(n), torch.Generator().manual_seed(seed + 300)
+    place = torch.stack([x, wd.y], -1)
+    finder, body, known, off_line = finder and finder(place, seed), body and body(place, seed), [], torch.zeros(n)
     for _ in range(frames):
-        wd.erg = torch.stack([x, wd.y], -1)
-        _, now, dwell = W.frames_of(wd, seen, wd.erg + error, perfect)
+        wd.erg = place
+        frame, now, dwell = W.frames_of(wd, seen, finder.at if finder else wd.erg + error, perfect)
+        if finder:
+            finder.update(frame)
+            known.append((finder.at - wd.erg).norm(dim=-1) < 0.05)
+            x = finder.at[:, 0]                           # all that is decided below is decided from there
         pictures = (pictures + [now])[-16:]
         later = []
         if predict is not None and len(pictures) == 16:
@@ -114,15 +124,29 @@ def run(name, n, seed, film, layout="level", predict=None, threshold=0.5, empty=
             pause = torch.where(begins, torch.tensor(1.0), pause - P.DT)
             want = torch.where(pause > 0, torch.tensor(0.0), want)
         v = torch.maximum(torch.minimum(want, v + 0.2 * P.DT), v - 0.2 * P.DT)
-        x = x - v * P.DT
-        wd.erg = torch.stack([x, wd.y], -1)
+        if body:
+            place = body.step(v, finder.at if finder else place, wd.y, P.DT)
+            off_line = torch.maximum(off_line, (place[:, 1] - wd.y).abs())
+        else:
+            place = torch.stack([place[:, 0] - v * P.DT, wd.y], -1)
+        x = place[:, 0]
+        if finder:
+            finder.walk_on()
+        wd.erg = place
+        if watch:
+            watch(dict(t=wd.t, wd=wd, now=now, later=later, found=finder.at if finder else place, v=v, body=body))
         wd.t += P.DT
         now_hit = (wd.gap(wd.t) <= 0) & ~hit
         hit_speed = torch.where(now_hit, v, hit_speed)
         hit |= now_hit
         if wd.t >= P.WARM:
             stood += (v < 0.02) * P.DT
-    return {"hit": hit, "speed": hit_speed, "stood": stood, "walked": 3.6 - x}, wd
+    out = {"hit": hit, "speed": hit_speed, "stood": stood, "walked": 3.6 - x}
+    if finder:
+        out["known"] = torch.stack(known[int(P.WARM / P.DT):]).float().mean(0)
+    if body:
+        out.update(fell=torch.tensor(body.fell), off_line=off_line)
+    return out, wd
 
 
 def main():

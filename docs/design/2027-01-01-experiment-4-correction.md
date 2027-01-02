@@ -108,6 +108,8 @@ Counted again with 10 cm on new seeds 105 to 108, 1000 episodes per room (range 
 | furniture | 97.7 to 98.7 % | 48.0 to 48.4 % | +49.5 to +50.3 points |
 | open | 98.0 to 98.7 % | 47.9 to 48.4 % | +49.9 to +50.3 points |
 
+**The seventh sensor at (0.35, 0.70) makes erg stand 5 s for the furniture beside it**; it has been moved to (0.35, 1.35) since (experiment 5, section 1).
+
 Simulated erg is a disc of known radius that walks a straight line at a constant speed. Arms, legs and turning come with the recording of the real erg.
 
 **G6 fails.** Seeds 109 to 112, 1000 episodes and 247 pushes per room, 0.10 m/s, without the rule:
@@ -136,4 +138,12 @@ no part. The areas are 5, 4 and 5 patches wide and 5 and 4 deep; dyne chose area
 | 1.2 m | 4 patches | `structure_native` | yes | 65 kB/s |
 | 2.3 m (as first simulated) | 8 patches | `distributed` | no | 125 kB/s |
 
-At 15.4 steps/s, without the sensors' evidence. To and from the global model: 1.8 kB/s. dyne also plans for the loss of each device. Without one of the two boards in the middle the two ends have to talk to each other, and the plan is then `distributed`.
+At 15.4 steps/s, without the sensors' evidence. To and from the global model: 1.8 kB/s. The evidence, sent only to the boards whose cells a sensor can see, adds 10.7 kB/s (dyne at d622822).
+
+| traffic in all, computed by dyne | |
+|---|---:|
+| when divided among the boards | 77.5 kB/s |
+| gathered on one device | 13.2 kB/s |
+
+**So dividing costs about six times the traffic of sending all evidence to one computer.** The boards exchange whole maps of their neighbourhood at every step; sending only cells that changed has not been tried. The film and the talk must not say that dividing saves traffic here.
+"Neighbours only" is said of the parts of the model. The seventh sensor's board has no part and sends what it sees to all six. dyne also plans for the loss of each device. Without one of the two boards in the middle the two ends have to talk to each other, and the plan is then `distributed`.
